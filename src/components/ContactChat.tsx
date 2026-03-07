@@ -67,81 +67,79 @@ export default function ContactChat() {
 
   return (
     <motion.div 
-      initial={{ opacity: 0, scale: 0.95 }}
-      animate={{ opacity: 1, scale: 1 }}
-      className="max-w-3xl mx-auto py-12 px-6 h-[80vh] flex flex-col space-y-8"
+      initial={{ opacity: 0, y: 30 }}
+      animate={{ opacity: 1, y: 0 }}
+      className="max-w-4xl mx-auto py-20 px-6 h-[85vh] flex flex-col space-y-12"
     >
-      <div className="text-center space-y-4">
-        <div className="inline-flex items-center justify-center w-16 h-16 bg-accent-light rounded-full mb-4">
-          <MessageSquare className="text-accent w-8 h-8" />
+      <div className="text-center space-y-6">
+        <div className="inline-flex items-center justify-center w-24 h-24 bg-white border border-ink/5 shadow-2xl rounded-none mb-4">
+          <MessageSquare className="text-ink w-10 h-10" />
         </div>
-        <h2 className="text-5xl font-display font-bold text-ink">Contactez Plume</h2>
-        <p className="text-muted uppercase tracking-widest text-sm">Discutez avec notre assistant humanisé</p>
+        <h2 className="text-6xl font-serif font-light text-ink italic">La Conciergerie</h2>
+        <p className="text-muted uppercase tracking-[0.5em] text-[10px] font-bold">Service d'accompagnement Kor Group Edition</p>
       </div>
 
-      <div className="flex-1 bg-surface border border-ink/5 rounded-2xl shadow-xl flex flex-col overflow-hidden">
+      <div className="flex-1 bg-white border border-ink/5 rounded-none shadow-[0_40px_100px_-20px_rgba(0,0,0,0.1)] flex flex-col overflow-hidden">
         {/* Chat Area */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-6 scrollbar-hide">
+        <div className="flex-1 overflow-y-auto p-12 space-y-12 scrollbar-hide bg-bg/20">
           {messages.map((msg, idx) => (
             <motion.div
               key={idx}
-              initial={{ opacity: 0, x: msg.role === 'user' ? 20 : -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              className={`flex items-start gap-4 ${msg.role === 'user' ? 'flex-row-reverse' : ''}`}
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              className={`flex flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'}`}
             >
-              <div className={`w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 shadow-sm ${
-                msg.role === 'user' ? 'bg-accent text-white' : 'bg-ink text-white'
-              }`}>
-                {msg.role === 'user' ? <User size={20} /> : <Bot size={20} />}
-              </div>
-              <div className={`max-w-[80%] p-4 rounded-2xl text-sm leading-relaxed shadow-sm ${
+              <div className={`max-w-[80%] p-10 rounded-none text-xl leading-relaxed font-serif italic font-light shadow-sm ${
                 msg.role === 'user' 
-                  ? 'bg-accent text-white rounded-tr-none' 
-                  : 'bg-white text-ink border border-ink/5 rounded-tl-none'
+                  ? 'bg-ink text-white' 
+                  : 'bg-white text-ink border border-ink/5'
               }`}>
                 {msg.content}
               </div>
+              <span className="mt-4 text-[8px] uppercase tracking-[0.4em] text-muted font-bold">
+                {msg.role === 'user' ? 'Votre Message' : 'Concierge Plume'}
+              </span>
             </motion.div>
           ))}
           {isLoading && (
             <motion.div 
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              className="flex items-start gap-4"
+              className="flex items-center gap-6 text-muted"
             >
-              <div className="w-10 h-10 rounded-full bg-ink text-white flex items-center justify-center shadow-sm">
-                <Bot size={20} />
-              </div>
-              <div className="bg-white border border-ink/5 p-4 rounded-2xl rounded-tl-none shadow-sm">
-                <Loader2 className="w-5 h-5 animate-spin text-accent" />
-              </div>
+              <Loader2 className="w-5 h-5 animate-spin" />
+              <span className="text-[9px] uppercase tracking-[0.5em] font-bold italic">La Conciergerie compose...</span>
             </motion.div>
           )}
           <div ref={messagesEndRef} />
         </div>
 
         {/* Input Area */}
-        <div className="p-6 bg-white border-t border-ink/5">
-          <div className="relative flex items-center gap-4">
+        <div className="p-12 bg-white border-t border-ink/5">
+          <div className="relative flex items-center gap-8">
             <input
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleSend()}
-              placeholder="Écrivez votre message ici..."
-              className="flex-1 bg-surface border border-ink/10 rounded-xl px-6 py-4 text-ink focus:outline-none focus:ring-2 focus:ring-accent/20 transition-all"
+              placeholder="Comment pouvons-nous vous assister ?"
+              className="flex-1 bg-transparent border-b border-ink/10 py-6 text-ink focus:outline-none focus:border-ink transition-all font-serif italic text-2xl placeholder:text-muted/30"
             />
             <button
               onClick={handleSend}
               disabled={isLoading || !input.trim()}
-              className="p-4 bg-accent text-white rounded-xl hover:bg-[#b05532] disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-lg shadow-accent/20"
+              className="px-12 py-6 bg-ink text-white rounded-none hover:bg-ink/90 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-2xl text-[10px] font-bold uppercase tracking-[0.4em]"
             >
-              <Send size={20} />
+              Envoyer
             </button>
           </div>
-          <p className="text-[10px] text-muted uppercase tracking-widest mt-4 text-center">
-            Propulsé par l'IA Plume — Kor Group
-          </p>
+          <div className="mt-10 flex items-center justify-between opacity-30">
+            <div className="h-[1px] flex-1 bg-ink/20" />
+            <p className="px-8 text-[8px] uppercase tracking-[0.6em] font-bold">
+              Kor Group Excellence
+            </p>
+            <div className="h-[1px] flex-1 bg-ink/20" />
+          </div>
         </div>
       </div>
     </motion.div>

@@ -141,8 +141,8 @@ export default function StepWizard({ onComplete, isGenerating }: StepWizardProps
           >
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div className="space-y-2">
-                <h2 className="text-3xl font-display font-bold text-ink">Parlons de vous</h2>
-                <p className="text-muted">Ces informations apparaîtront dans l'en-tête de votre lettre.</p>
+                <h2 className="text-4xl font-serif font-light text-ink italic">Parlons de vous</h2>
+                <p className="text-muted text-[10px] uppercase tracking-[0.3em] font-semibold">Identité & Coordonnées</p>
               </div>
               
               <div className="relative group">
@@ -158,9 +158,9 @@ export default function StepWizard({ onComplete, isGenerating }: StepWizardProps
                   onClick={() => fileInputRef.current?.click()}
                   disabled={isAnalyzing}
                   className={cn(
-                    "flex items-center gap-2 px-6 py-3 rounded-lg text-xs font-bold uppercase tracking-widest transition-all border shadow-sm",
+                    "flex items-center gap-3 px-8 py-4 rounded-none text-[10px] font-bold uppercase tracking-[0.3em] transition-all border shadow-sm",
                     analysisSuccess 
-                      ? "bg-green-50 border-green-200 text-green-700" 
+                      ? "bg-bg border-ink/10 text-ink" 
                       : "bg-ink border-ink text-white hover:bg-ink/90"
                   )}
                 >
@@ -184,9 +184,9 @@ export default function StepWizard({ onComplete, isGenerating }: StepWizardProps
               </div>
             </div>
             
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="space-y-2">
-                <label className="text-[10px] font-bold uppercase tracking-widest text-muted flex items-center gap-2">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
+              <div className="space-y-3">
+                <label className="text-[9px] font-bold uppercase tracking-[0.4em] text-muted flex items-center gap-3">
                   <User className="w-3 h-3" /> Nom Complet
                 </label>
                 <input
@@ -194,12 +194,12 @@ export default function StepWizard({ onComplete, isGenerating }: StepWizardProps
                   type="text"
                   value={profile.fullName}
                   onChange={e => setProfile({ ...profile, fullName: e.target.value })}
-                  className="w-full px-4 py-3 bg-bg border border-ink/5 rounded-lg focus:ring-1 focus:ring-accent focus:border-transparent outline-none transition-all"
+                  className="w-full px-0 py-4 bg-transparent border-b border-ink/10 rounded-none focus:border-ink outline-none transition-all font-serif italic text-xl"
                   placeholder="Jean Dupont"
                 />
               </div>
-              <div className="space-y-2">
-                <label className="text-[10px] font-bold uppercase tracking-widest text-muted flex items-center gap-2">
+              <div className="space-y-3">
+                <label className="text-[9px] font-bold uppercase tracking-[0.4em] text-muted flex items-center gap-3">
                   <Mail className="w-3 h-3" /> Email
                 </label>
                 <input
@@ -207,12 +207,12 @@ export default function StepWizard({ onComplete, isGenerating }: StepWizardProps
                   type="email"
                   value={profile.email}
                   onChange={e => setProfile({ ...profile, email: e.target.value })}
-                  className="w-full px-4 py-3 bg-bg border border-ink/5 rounded-lg focus:ring-1 focus:ring-accent focus:border-transparent outline-none transition-all"
+                  className="w-full px-0 py-4 bg-transparent border-b border-ink/10 rounded-none focus:border-ink outline-none transition-all font-serif italic text-xl"
                   placeholder="jean.dupont@email.com"
                 />
               </div>
-              <div className="space-y-2">
-                <label className="text-[10px] font-bold uppercase tracking-widest text-muted flex items-center gap-2">
+              <div className="space-y-3">
+                <label className="text-[9px] font-bold uppercase tracking-[0.4em] text-muted flex items-center gap-3">
                   <Phone className="w-3 h-3" /> Téléphone
                 </label>
                 <input
@@ -220,12 +220,12 @@ export default function StepWizard({ onComplete, isGenerating }: StepWizardProps
                   type="tel"
                   value={profile.phone}
                   onChange={e => setProfile({ ...profile, phone: e.target.value })}
-                  className="w-full px-4 py-3 bg-bg border border-ink/5 rounded-lg focus:ring-1 focus:ring-accent focus:border-transparent outline-none transition-all"
+                  className="w-full px-0 py-4 bg-transparent border-b border-ink/10 rounded-none focus:border-ink outline-none transition-all font-serif italic text-xl"
                   placeholder="06 12 34 56 78"
                 />
               </div>
-              <div className="space-y-2">
-                <label className="text-[10px] font-bold uppercase tracking-widest text-muted flex items-center gap-2">
+              <div className="space-y-3">
+                <label className="text-[9px] font-bold uppercase tracking-[0.4em] text-muted flex items-center gap-3">
                   <MapPin className="w-3 h-3" /> Adresse
                 </label>
                 <input
@@ -233,7 +233,7 @@ export default function StepWizard({ onComplete, isGenerating }: StepWizardProps
                   type="text"
                   value={profile.address}
                   onChange={e => setProfile({ ...profile, address: e.target.value })}
-                  className="w-full px-4 py-3 bg-bg border border-ink/5 rounded-lg focus:ring-1 focus:ring-accent focus:border-transparent outline-none transition-all"
+                  className="w-full px-0 py-4 bg-transparent border-b border-ink/10 rounded-none focus:border-ink outline-none transition-all font-serif italic text-xl"
                   placeholder="Paris, France"
                 />
               </div>
@@ -249,39 +249,39 @@ export default function StepWizard({ onComplete, isGenerating }: StepWizardProps
             exit={{ opacity: 0, x: -20 }}
             className="space-y-6"
           >
-            <div className="space-y-2">
-              <h2 className="text-3xl font-display font-bold text-ink">Votre parcours</h2>
-              <p className="text-muted">Aidez-nous à comprendre ce qui fait de vous le candidat idéal.</p>
+            <div className="space-y-4">
+              <h2 className="text-4xl font-serif font-light text-ink italic">Votre parcours</h2>
+              <p className="text-muted text-[10px] uppercase tracking-[0.3em] font-semibold">Expériences & Compétences</p>
             </div>
 
-            <div className="space-y-6">
-              <div className="space-y-2">
-                <label className="text-[10px] font-bold uppercase tracking-widest text-muted flex items-center gap-2">
+            <div className="space-y-10">
+              <div className="space-y-3">
+                <label className="text-[9px] font-bold uppercase tracking-[0.4em] text-muted flex items-center gap-3">
                   <GraduationCap className="w-3 h-3" /> Études & Diplômes
                 </label>
                 <textarea
                   required
                   value={profile.education}
                   onChange={e => setProfile({ ...profile, education: e.target.value })}
-                  className="w-full px-4 py-3 bg-bg border border-ink/5 rounded-lg focus:ring-1 focus:ring-accent focus:border-transparent outline-none transition-all min-h-[80px]"
+                  className="w-full px-0 py-4 bg-transparent border-b border-ink/10 rounded-none focus:border-ink outline-none transition-all font-serif italic text-xl min-h-[80px]"
                   placeholder="Master en Informatique, Université de Sorbonne..."
                 />
               </div>
-              <div className="space-y-2">
-                <label className="text-[10px] font-bold uppercase tracking-widest text-muted flex items-center gap-2">
+              <div className="space-y-3">
+                <label className="text-[9px] font-bold uppercase tracking-[0.4em] text-muted flex items-center gap-3">
                   <Briefcase className="w-3 h-3" /> Expériences Marquantes
                 </label>
                 <textarea
                   required
                   value={profile.experience}
                   onChange={e => setProfile({ ...profile, experience: e.target.value })}
-                  className="w-full px-4 py-3 bg-bg border border-ink/5 rounded-lg focus:ring-1 focus:ring-accent focus:border-transparent outline-none transition-all min-h-[80px]"
+                  className="w-full px-0 py-4 bg-transparent border-b border-ink/10 rounded-none focus:border-ink outline-none transition-all font-serif italic text-xl min-h-[80px]"
                   placeholder="3 ans en tant que développeur Fullstack chez TechCorp..."
                 />
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-2">
-                  <label className="text-[10px] font-bold uppercase tracking-widest text-muted flex items-center gap-2">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
+                <div className="space-y-3">
+                  <label className="text-[9px] font-bold uppercase tracking-[0.4em] text-muted flex items-center gap-3">
                     <Sparkles className="w-3 h-3" /> Compétences Clés
                   </label>
                   <input
@@ -289,36 +289,36 @@ export default function StepWizard({ onComplete, isGenerating }: StepWizardProps
                     type="text"
                     value={profile.skills}
                     onChange={e => setProfile({ ...profile, skills: e.target.value })}
-                    className="w-full px-4 py-3 bg-bg border border-ink/5 rounded-lg focus:ring-1 focus:ring-accent focus:border-transparent outline-none transition-all"
+                    className="w-full px-0 py-4 bg-transparent border-b border-ink/10 rounded-none focus:border-ink outline-none transition-all font-serif italic text-xl"
                     placeholder="React, Node.js, Gestion de projet..."
                   />
                 </div>
-                <div className="space-y-2">
-                  <label className="text-[10px] font-bold uppercase tracking-widest text-muted flex items-center gap-2">
+                <div className="space-y-3">
+                  <label className="text-[9px] font-bold uppercase tracking-[0.4em] text-muted flex items-center gap-3">
                     <Briefcase className="w-3 h-3" /> Compétences Techniques
                   </label>
                   <input
                     type="text"
                     value={profile.technicalSkills || ''}
                     onChange={e => setProfile({ ...profile, technicalSkills: e.target.value })}
-                    className="w-full px-4 py-3 bg-bg border border-ink/5 rounded-lg focus:ring-1 focus:ring-accent focus:border-transparent outline-none transition-all"
+                    className="w-full px-0 py-4 bg-transparent border-b border-ink/10 rounded-none focus:border-ink outline-none transition-all font-serif italic text-xl"
                     placeholder="TypeScript, Docker, AWS..."
                   />
                 </div>
               </div>
-              <div className="space-y-2">
-                <label className="text-[10px] font-bold uppercase tracking-widest text-muted flex items-center gap-2">
+              <div className="space-y-3">
+                <label className="text-[9px] font-bold uppercase tracking-[0.4em] text-muted flex items-center gap-3">
                   <FileText className="w-3 h-3" /> Projets Pertinents
                 </label>
                 <textarea
                   value={profile.projects || ''}
                   onChange={e => setProfile({ ...profile, projects: e.target.value })}
-                  className="w-full px-4 py-3 bg-bg border border-ink/5 rounded-lg focus:ring-1 focus:ring-accent focus:border-transparent outline-none transition-all min-h-[80px]"
+                  className="w-full px-0 py-4 bg-transparent border-b border-ink/10 rounded-none focus:border-ink outline-none transition-all font-serif italic text-xl min-h-[80px]"
                   placeholder="Développement d'une application SaaS, Contribution Open Source..."
                 />
               </div>
-              <div className="space-y-2">
-                <label className="text-[10px] font-bold uppercase tracking-widest text-muted flex items-center gap-2">
+              <div className="space-y-3">
+                <label className="text-[9px] font-bold uppercase tracking-[0.4em] text-muted flex items-center gap-3">
                   <Smile className="w-3 h-3" /> Personnalité / Soft Skills
                 </label>
                 <input
@@ -326,7 +326,7 @@ export default function StepWizard({ onComplete, isGenerating }: StepWizardProps
                   type="text"
                   value={profile.personality}
                   onChange={e => setProfile({ ...profile, personality: e.target.value })}
-                  className="w-full px-4 py-3 bg-bg border border-ink/5 rounded-lg focus:ring-1 focus:ring-accent focus:border-transparent outline-none transition-all"
+                  className="w-full px-0 py-4 bg-transparent border-b border-ink/10 rounded-none focus:border-ink outline-none transition-all font-serif italic text-xl"
                   placeholder="Autonome, curieux, esprit d'équipe..."
                 />
               </div>
@@ -342,18 +342,18 @@ export default function StepWizard({ onComplete, isGenerating }: StepWizardProps
             exit={{ opacity: 0, x: -20 }}
             className="space-y-6"
           >
-            <div className="space-y-2">
-              <h2 className="text-3xl font-display font-bold text-ink">Le contexte</h2>
-              <p className="text-muted">Où postulez-vous et pourquoi ?</p>
+            <div className="space-y-4">
+              <h2 className="text-4xl font-serif font-light text-ink italic">Le contexte</h2>
+              <p className="text-muted text-[10px] uppercase tracking-[0.3em] font-semibold">Cible & Secteur</p>
             </div>
 
-            <div className="space-y-8">
-              <div className="flex p-1 bg-bg rounded-lg w-fit border border-ink/5">
+            <div className="space-y-12">
+              <div className="flex p-1 bg-bg rounded-none w-fit border border-ink/5">
                 <button
                   type="button"
                   onClick={() => setDetails({ ...details, type: 'specific' })}
                   className={cn(
-                    "px-6 py-2 rounded-md text-xs font-bold uppercase tracking-widest transition-all",
+                    "px-8 py-3 rounded-none text-[10px] font-bold uppercase tracking-[0.3em] transition-all",
                     details.type === 'specific' ? "bg-ink shadow-sm text-white" : "text-muted hover:text-ink"
                   )}
                 >
@@ -363,7 +363,7 @@ export default function StepWizard({ onComplete, isGenerating }: StepWizardProps
                   type="button"
                   onClick={() => setDetails({ ...details, type: 'global' })}
                   className={cn(
-                    "px-6 py-2 rounded-md text-xs font-bold uppercase tracking-widest transition-all",
+                    "px-8 py-3 rounded-none text-[10px] font-bold uppercase tracking-[0.3em] transition-all",
                     details.type === 'global' ? "bg-ink shadow-sm text-white" : "text-muted hover:text-ink"
                   )}
                 >
@@ -371,32 +371,32 @@ export default function StepWizard({ onComplete, isGenerating }: StepWizardProps
                 </button>
               </div>
 
-              <div className="space-y-3">
-                <label className="text-[10px] font-bold uppercase tracking-widest text-muted">Secteur d'activité</label>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+              <div className="space-y-6">
+                <label className="text-[9px] font-bold uppercase tracking-[0.4em] text-muted">Secteur d'activité</label>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                   {SECTORS.map(s => (
                     <button
                       key={s.id}
                       type="button"
                       onClick={() => setDetails({ ...details, sector: s.id })}
                       className={cn(
-                        "flex flex-col items-center justify-center p-4 rounded-lg border transition-all gap-3",
+                        "flex flex-col items-center justify-center p-6 rounded-none border transition-all gap-4",
                         details.sector === s.id 
-                          ? "bg-accent border-accent text-white shadow-lg" 
-                          : "bg-surface border-ink/5 text-muted hover:border-accent/40"
+                          ? "bg-ink border-ink text-white shadow-xl" 
+                          : "bg-white border-ink/5 text-muted hover:border-ink/20"
                       )}
                     >
                       {s.icon}
-                      <span className="text-[10px] font-bold uppercase tracking-tight">{s.label}</span>
+                      <span className="text-[9px] font-bold uppercase tracking-widest">{s.label}</span>
                     </button>
                   ))}
                 </div>
               </div>
 
               {details.type === 'specific' && (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-bold uppercase tracking-widest text-muted flex items-center gap-2">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
+                  <div className="space-y-3">
+                    <label className="text-[9px] font-bold uppercase tracking-[0.4em] text-muted flex items-center gap-3">
                       <Target className="w-3 h-3" /> Poste Visé
                     </label>
                     <input
@@ -404,12 +404,12 @@ export default function StepWizard({ onComplete, isGenerating }: StepWizardProps
                       type="text"
                       value={details.targetPosition}
                       onChange={e => setDetails({ ...details, targetPosition: e.target.value })}
-                      className="w-full px-4 py-3 bg-bg border border-ink/5 rounded-lg focus:ring-1 focus:ring-accent focus:border-transparent outline-none transition-all"
+                      className="w-full px-0 py-4 bg-transparent border-b border-ink/10 rounded-none focus:border-ink outline-none transition-all font-serif italic text-xl"
                       placeholder="Développeur Frontend Senior"
                     />
                   </div>
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-bold uppercase tracking-widest text-muted flex items-center gap-2">
+                  <div className="space-y-3">
+                    <label className="text-[9px] font-bold uppercase tracking-[0.4em] text-muted flex items-center gap-3">
                       <Building2 className="w-3 h-3" /> Entreprise
                     </label>
                     <input
@@ -417,7 +417,7 @@ export default function StepWizard({ onComplete, isGenerating }: StepWizardProps
                       type="text"
                       value={details.companyName}
                       onChange={e => setDetails({ ...details, companyName: e.target.value })}
-                      className="w-full px-4 py-3 bg-bg border border-ink/5 rounded-lg focus:ring-1 focus:ring-accent focus:border-transparent outline-none transition-all"
+                      className="w-full px-0 py-4 bg-transparent border-b border-ink/10 rounded-none focus:border-ink outline-none transition-all font-serif italic text-xl"
                       placeholder="Google, Startup X..."
                     />
                   </div>
@@ -435,37 +435,37 @@ export default function StepWizard({ onComplete, isGenerating }: StepWizardProps
             exit={{ opacity: 0, x: -20 }}
             className="space-y-6"
           >
-            <div className="space-y-2">
-              <h2 className="text-3xl font-display font-bold text-ink">Derniers détails</h2>
-              <p className="text-muted">Ajoutez du relief à votre candidature.</p>
+            <div className="space-y-4">
+              <h2 className="text-4xl font-serif font-light text-ink italic">Derniers détails</h2>
+              <p className="text-muted text-[10px] uppercase tracking-[0.3em] font-semibold">Nuances & Ton</p>
             </div>
 
-            <div className="space-y-6">
-              <div className="space-y-2">
-                <label className="text-[10px] font-bold uppercase tracking-widest text-muted flex items-center gap-2">
+            <div className="space-y-10">
+              <div className="space-y-3">
+                <label className="text-[9px] font-bold uppercase tracking-[0.4em] text-muted flex items-center gap-3">
                   <FileText className="w-3 h-3" /> Pourquoi ce poste / cette entreprise ?
                 </label>
                 <textarea
                   value={details.reason}
                   onChange={e => setDetails({ ...details, reason: e.target.value })}
-                  className="w-full px-4 py-3 bg-bg border border-ink/5 rounded-lg focus:ring-1 focus:ring-accent focus:border-transparent outline-none transition-all min-h-[100px]"
-                  placeholder="J'admire votre culture d'innovation et votre engagement pour l'écologie..."
+                  className="w-full px-0 py-4 bg-transparent border-b border-ink/10 rounded-none focus:border-ink outline-none transition-all font-serif italic text-xl min-h-[100px]"
+                  placeholder="J'admire votre culture d'innovation..."
                 />
               </div>
 
-              <div className="space-y-3">
-                <label className="text-[10px] font-bold uppercase tracking-widest text-muted">Ton de la lettre</label>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+              <div className="space-y-6">
+                <label className="text-[9px] font-bold uppercase tracking-[0.4em] text-muted">Ton de la lettre</label>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                   {['Professionnel', 'Créatif', 'Direct', 'Enthousiaste'].map(t => (
                     <button
                       key={t}
                       type="button"
                       onClick={() => setDetails({ ...details, tone: t })}
                       className={cn(
-                        "px-3 py-2 rounded-lg border text-[10px] font-bold uppercase tracking-widest transition-all",
+                        "px-4 py-3 rounded-none border text-[9px] font-bold uppercase tracking-[0.3em] transition-all",
                         details.tone === t || (!details.tone && t === 'Professionnel')
-                          ? "bg-ink border-ink text-white shadow-md" 
-                          : "bg-surface border-ink/5 text-muted hover:border-accent/40"
+                          ? "bg-ink border-ink text-white shadow-xl" 
+                          : "bg-white border-ink/5 text-muted hover:border-ink/20"
                       )}
                     >
                       {t}
@@ -475,15 +475,15 @@ export default function StepWizard({ onComplete, isGenerating }: StepWizardProps
               </div>
 
               {details.type === 'specific' && (
-                <div className="space-y-2">
-                  <label className="text-[10px] font-bold uppercase tracking-widest text-muted flex items-center gap-2">
+                <div className="space-y-3">
+                  <label className="text-[9px] font-bold uppercase tracking-[0.4em] text-muted flex items-center gap-3">
                     <Briefcase className="w-3 h-3" /> Description du poste (optionnel)
                   </label>
                   <textarea
                     value={details.jobDescription}
                     onChange={e => setDetails({ ...details, jobDescription: e.target.value })}
-                    className="w-full px-4 py-3 bg-bg border border-ink/5 rounded-lg focus:ring-1 focus:ring-accent focus:border-transparent outline-none transition-all min-h-[100px]"
-                    placeholder="Copiez-collez l'annonce ici pour une personnalisation maximale..."
+                    className="w-full px-0 py-4 bg-transparent border-b border-ink/10 rounded-none focus:border-ink outline-none transition-all font-serif italic text-xl min-h-[100px]"
+                    placeholder="Copiez-collez l'annonce ici..."
                   />
                 </div>
               )}
@@ -498,63 +498,57 @@ export default function StepWizard({ onComplete, isGenerating }: StepWizardProps
 
   return (
     <div className="max-w-3xl mx-auto">
-      <div className="mb-12 space-y-4">
+      <div className="mb-16 space-y-6">
         <div className="flex items-center justify-between">
-          <span className="text-[10px] font-bold text-muted uppercase tracking-[0.3em]">Progression</span>
-          <span className="text-[10px] font-bold text-ink uppercase tracking-[0.3em]">Étape {step} sur 4</span>
+          <span className="text-[9px] font-bold text-muted uppercase tracking-[0.5em]">Progression</span>
+          <span className="text-[9px] font-bold text-ink uppercase tracking-[0.5em]">Étape {step} / 4</span>
         </div>
-        <div className="flex gap-3">
+        <div className="flex gap-4">
           {[1, 2, 3, 4].map(s => (
             <div
               key={s}
               className={cn(
-                "h-1.5 flex-1 rounded-full transition-all duration-700 ease-out relative overflow-hidden",
-                s <= step ? "bg-accent" : "bg-accent-light"
+                "h-[1px] flex-1 transition-all duration-1000 ease-out relative overflow-hidden",
+                s <= step ? "bg-ink" : "bg-ink/10"
               )}
             >
-              {s === step && (
-                <motion.div 
-                  layoutId="progress-glow"
-                  className="absolute inset-0 bg-gradient-to-r from-transparent via-white/40 to-transparent animate-pulse"
-                />
-              )}
             </div>
           ))}
         </div>
       </div>
 
-      <div className="bg-surface p-8 md:p-12 rounded-xl border border-ink/5 shadow-sm relative">
+      <div className="bg-white p-12 md:p-20 border border-ink/5 shadow-2xl relative rounded-none">
         <AnimatePresence mode="wait">
           {renderStep()}
         </AnimatePresence>
 
-        <div className="mt-12 flex items-center justify-between">
+        <div className="mt-20 flex items-center justify-between">
           <button
             type="button"
             onClick={prevStep}
             disabled={step === 1 || isGenerating}
             className={cn(
-              "flex items-center gap-2 px-6 py-3 rounded-lg font-medium transition-all",
+              "flex items-center gap-3 px-8 py-4 rounded-none font-medium transition-all text-[10px] uppercase tracking-[0.3em]",
               step === 1 ? "opacity-0 pointer-events-none" : "text-muted hover:text-ink hover:bg-bg"
             )}
           >
-            <ChevronLeft className="w-4 h-4" /> Retour
+            <ChevronLeft className="w-3 h-3" /> Retour
           </button>
 
           <button
             type="submit"
             disabled={isGenerating}
-            className="flex items-center gap-2 px-8 py-3 bg-accent text-white rounded-lg font-bold hover:bg-[#b05532] transition-all shadow-lg shadow-accent/10 active:scale-95 disabled:opacity-50"
+            className="flex items-center gap-4 px-12 py-5 bg-ink text-white rounded-none font-medium text-[10px] uppercase tracking-[0.3em] hover:bg-ink/90 transition-all shadow-2xl active:scale-95 disabled:opacity-50"
           >
             {step === 4 ? (
               <>
-                {isGenerating ? "Génération..." : "Générer ma lettre"}
-                <Send className="w-4 h-4" />
+                {isGenerating ? "Création..." : "Finaliser l'Héritage"}
+                <Send className="w-3 h-3" />
               </>
             ) : (
               <>
                 Suivant
-                <ChevronRight className="w-4 h-4" />
+                <ChevronRight className="w-3 h-3" />
               </>
             )}
           </button>

@@ -1,34 +1,45 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400;1,500;1,600;1,700&family=Montserrat:wght@100;200;300;400;500;600;700;800;900&display=swap');
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Playfair Display", serif;
+  --font-sans: "Montserrat", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Cormorant Garamond", serif;
   
-  --color-bg: #F7F4EF;
-  --color-ink: #1A1714;
-  --color-accent: #C8623A;
-  --color-accent-light: #F0E8E0;
+  --color-bg: #F5F2ED;
+  --color-ink: #111111;
+  --color-accent: #111111;
+  --color-accent-light: #E8E2D9;
   --color-surface: #FFFFFF;
-  --color-muted: #8A7F78;
+  --color-muted: #666666;
 
   @keyframes fadeInUp {
     from {
       opacity: 0;
-      transform: translateY(20px);
+      transform: translateY(30px);
     }
     to {
       opacity: 1;
       transform: translateY(0);
     }
   }
-  --animate-fade-in-up: fadeInUp 0.6s ease-out forwards;
+  --animate-fade-in-up: fadeInUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 @layer base {
   body {
-    @apply bg-bg text-ink font-sans antialiased selection:bg-accent selection:text-white;
+    @apply bg-bg text-ink font-sans antialiased selection:bg-ink selection:text-white;
   }
+}
+
+/* Vertical Text */
+.vertical-text {
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+}
+
+/* Oval Mask */
+.oval-mask {
+  clip-path: ellipse(45% 50% at 50% 50%);
 }
 
 /* Grain Texture */
@@ -42,39 +53,39 @@
   inset: 0;
   width: 100%;
   height: 100%;
-  opacity: 0.04;
+  opacity: 0.03;
   pointer-events: none;
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
   z-index: 1;
 }
 
 .markdown-body {
-  @apply space-y-6 leading-[1.7] text-ink font-display;
+  @apply space-y-8 leading-[1.8] text-ink font-serif;
 }
 
 .markdown-body p {
-  @apply mb-4 text-justify text-lg;
+  @apply mb-6 text-justify text-xl font-light;
 }
 
 .markdown-body h1, .markdown-body h2, .markdown-body h3 {
-  @apply font-display font-bold mt-0 mb-4 text-2xl;
+  @apply font-serif font-medium mt-0 mb-6 text-3xl italic;
 }
 
 .markdown-body strong {
-  @apply font-bold text-ink;
+  @apply font-semibold text-ink;
 }
 
 .markdown-body hr {
-  @apply border-accent-light my-8;
+  @apply border-accent-light my-12;
 }
 
 .markdown-body pre {
-  @apply bg-bg p-6 rounded-lg font-mono text-sm overflow-x-auto border border-accent-light;
+  @apply bg-bg p-8 rounded-none font-mono text-sm overflow-x-auto border border-accent-light;
 }
 
 .stagger-fade-in > * {
   opacity: 0;
-  animation: fadeInUp 0.6s ease-out forwards;
+  animation: fadeInUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 .stagger-fade-in > *:nth-child(1) { animation-delay: 0.1s; }

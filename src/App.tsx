@@ -190,42 +190,57 @@ export default function App() {
   return (
     <div className="min-h-screen flex flex-col">
       {/* Header */}
-      <header className="px-6 py-10 flex items-center justify-between max-w-7xl mx-auto w-full z-10">
+      <header className="px-8 py-16 flex items-center justify-between max-w-[1800px] mx-auto w-full z-10">
         <div 
-          className="flex items-center gap-3 cursor-pointer group"
-          onClick={() => setView('landing')}
+          className="flex items-center gap-6 cursor-pointer group"
+          onClick={() => { setView('landing'); window.scrollTo(0, 0); }}
         >
           <div className="relative">
-            <div className="absolute -inset-1 bg-accent/20 rounded-full blur opacity-0 group-hover:opacity-100 transition duration-500"></div>
-            <Logo className="w-10 h-10 text-accent relative transform group-hover:scale-110 group-hover:rotate-6 transition-all duration-300" />
+            <Logo className="w-14 h-14 text-ink relative transform group-hover:rotate-12 transition-all duration-1000" />
           </div>
           <div className="flex flex-col">
-            <h1 className="text-2xl font-display font-bold tracking-tight text-ink leading-none">Plume</h1>
-            <span className="text-[8px] uppercase tracking-[0.3em] text-muted font-bold mt-1">Par Kor Group</span>
+            <h1 className="text-4xl font-serif font-medium tracking-tight text-ink leading-none">Plume</h1>
+            <span className="text-[9px] uppercase tracking-[0.5em] text-muted font-bold mt-2">Kor Group Edition</span>
           </div>
         </div>
         
-        <nav className="flex items-center gap-8">
-          {usage?.expiresAt && (
-            <div className="hidden md:flex items-center gap-2 px-4 py-1.5 bg-accent-light rounded-full text-[10px] font-bold text-accent uppercase tracking-[0.2em]">
-              <Sparkles className="w-3 h-3" />
-              Accès Premium
-            </div>
-          )}
-          <button 
-            onClick={() => setView('pricing')}
-            className="text-muted hover:text-ink font-medium transition-colors duration-200 text-sm uppercase tracking-widest"
-          >
-            Tarifs
-          </button>
-          {view !== 'landing' && (
+        <nav className="flex items-center gap-16">
+          <div className="hidden md:flex items-center gap-12">
             <button 
-              onClick={() => setView('landing')}
-              className="flex items-center gap-2 text-muted hover:text-ink font-medium transition-colors duration-200 text-sm uppercase tracking-widest"
+              onClick={() => { setView('landing'); window.scrollTo(0, 0); }}
+              className={cn(
+                "text-[10px] font-bold uppercase tracking-[0.3em] transition-all duration-500 hover:text-ink",
+                view === 'landing' ? "text-ink" : "text-muted"
+              )}
             >
-              <ArrowLeft className="w-4 h-4" /> Retour
+              Héritage
             </button>
-          )}
+            <button 
+              onClick={() => { setView('pricing'); window.scrollTo(0, 0); }}
+              className={cn(
+                "text-[10px] font-bold uppercase tracking-[0.3em] transition-all duration-500 hover:text-ink",
+                view === 'pricing' ? "text-ink" : "text-muted"
+              )}
+            >
+              Collections
+            </button>
+            <button 
+              onClick={() => { setView('contact'); window.scrollTo(0, 0); }}
+              className={cn(
+                "text-[10px] font-bold uppercase tracking-[0.3em] transition-all duration-500 hover:text-ink",
+                view === 'contact' ? "text-ink" : "text-muted"
+              )}
+            >
+              Conciergerie
+            </button>
+          </div>
+          
+          <button 
+            onClick={handleStart}
+            className="px-10 py-4 bg-ink text-white text-[10px] font-bold uppercase tracking-[0.4em] hover:bg-ink/90 transition-all shadow-2xl active:scale-95"
+          >
+            Commencer
+          </button>
         </nav>
       </header>
 
@@ -240,138 +255,135 @@ export default function App() {
               className="grain-bg"
             >
               {/* Hero Section */}
-              <section className="max-w-7xl mx-auto py-20 md:py-32 flex flex-col md:flex-row items-center gap-16">
-                <div className="w-full md:w-[60%] space-y-10 stagger-fade-in">
-                  <div className="space-y-6">
-                    <div className="inline-flex items-center gap-2 px-4 py-2 bg-accent-light rounded-full text-accent text-xs font-bold uppercase tracking-widest">
-                      <Sparkles className="w-4 h-4" />
-                      Technologie de pointe
+              <section className="max-w-[1800px] mx-auto py-24 md:py-40 flex flex-col md:flex-row items-center gap-24">
+                <div className="w-full md:w-[55%] space-y-12 stagger-fade-in relative">
+                  <div className="absolute -left-12 top-0 vertical-text text-[10px] uppercase tracking-[0.5em] text-muted hidden xl:block">
+                    Est. 2026 — Paris / Kor Group
+                  </div>
+                  <div className="space-y-8">
+                    <div className="inline-flex items-center gap-3 text-muted text-[10px] font-semibold uppercase tracking-[0.3em]">
+                      <span className="w-8 h-[1px] bg-muted/30"></span>
+                      L'excellence rédactionnelle
                     </div>
-                    <h2 className="text-6xl md:text-[72px] font-display font-bold text-ink leading-[1.1] tracking-tight">
-                      La lettre qui<br />
-                      décroche<br />
-                      l'entretien.
+                    <h2 className="text-7xl md:text-[110px] font-serif font-light text-ink leading-[0.9] tracking-tight">
+                      L'art de la<br />
+                      <span className="italic">conviction.</span>
                     </h2>
-                    <p className="text-lg md:text-xl text-muted max-w-xl leading-relaxed">
-                      Plume transforme votre parcours en une narration captivante. Fini les modèles génériques, place à une candidature qui impose le respect.
+                    <p className="text-xl md:text-2xl text-muted max-w-xl leading-relaxed font-serif italic font-light">
+                      Plume ne rédige pas de simples lettres. Nous sculptons votre héritage professionnel pour captiver les esprits les plus exigeants.
                     </p>
                   </div>
 
-                  <div className="flex flex-col sm:flex-row items-center gap-6">
+                  <div className="flex flex-col sm:flex-row items-center gap-8 pt-8">
                     <button
                       onClick={handleStart}
-                      className="w-full sm:w-auto px-10 py-5 bg-accent text-white rounded-lg font-bold text-lg hover:bg-[#b05532] hover:-translate-y-1 transition-all duration-300 shadow-xl shadow-accent/20 flex items-center justify-center gap-3 group"
+                      className="w-full sm:w-auto px-12 py-6 bg-ink text-white rounded-none font-medium text-xs uppercase tracking-[0.3em] hover:bg-ink/90 hover:-translate-y-1 transition-all duration-500 shadow-2xl flex items-center justify-center gap-4 group"
                     >
-                      Générer ma lettre gratuite
-                      <FileText className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
+                      Commencer l'expérience
+                      <ArrowLeft className="w-4 h-4 rotate-180 group-hover:translate-x-1 transition-transform" />
                     </button>
                     <button 
                       onClick={() => setView('pricing')}
-                      className="w-full sm:w-auto px-10 py-5 bg-transparent text-ink border border-ink/10 rounded-lg font-bold text-lg hover:bg-ink/5 transition-all duration-300"
+                      className="w-full sm:w-auto px-12 py-6 bg-transparent text-ink border border-ink/20 rounded-none font-medium text-xs uppercase tracking-[0.3em] hover:bg-ink/5 transition-all duration-500"
                     >
-                      Voir les tarifs
+                      La Collection
                     </button>
                   </div>
                 </div>
 
-                <div className="w-full md:w-[40%] relative animate-fade-in-up" style={{ animationDelay: '0.4s' }}>
-                  <div className="aspect-[4/5] bg-accent-light rounded-lg overflow-hidden shadow-2xl relative group">
+                <div className="w-full md:w-[45%] relative animate-fade-in-up" style={{ animationDelay: '0.4s' }}>
+                  <div className="aspect-[3/4] bg-accent-light overflow-hidden shadow-2xl relative group oval-mask">
                     <img 
-                      src="https://images.unsplash.com/photo-1434030216411-0b793f4b4173?auto=format&fit=crop&q=80&w=800" 
+                      src="https://images.unsplash.com/photo-1434030216411-0b793f4b4173?auto=format&fit=crop&q=80&w=1200" 
                       alt="Writing desk" 
-                      className="w-full h-full object-cover grayscale opacity-80 group-hover:scale-105 transition-transform duration-700"
+                      className="w-full h-full object-cover grayscale opacity-90 group-hover:scale-105 transition-transform duration-[2000ms]"
                       referrerPolicy="no-referrer"
                     />
-                    <div className="absolute inset-0 bg-accent/10 mix-blend-multiply" />
-                    <div className="absolute bottom-8 left-8 right-8 p-6 bg-white/90 backdrop-blur-md rounded-lg shadow-xl">
-                      <p className="font-display italic text-ink text-lg">"La différence entre un CV et une carrière, c'est la lettre qui l'accompagne."</p>
-                    </div>
+                    <div className="absolute inset-0 bg-ink/5 mix-blend-multiply" />
+                  </div>
+                  <div className="absolute -bottom-12 -left-12 p-10 bg-white shadow-2xl max-w-xs hidden lg:block">
+                    <p className="font-serif italic text-ink text-xl leading-relaxed">"La simplicité est la sophistication suprême."</p>
+                    <p className="text-[10px] uppercase tracking-widest text-muted mt-4">— Kor Group Philosophy</p>
                   </div>
                 </div>
               </section>
 
               {/* Social Proof Band */}
-              <section className="w-screen relative left-1/2 right-1/2 -ml-[50vw] -mr-[50vw] bg-ink py-8 overflow-hidden">
-                <div className="flex items-center justify-center gap-12 md:gap-24 text-white/80 font-sans text-xs md:text-sm font-bold uppercase tracking-[0.3em] whitespace-nowrap animate-pulse">
-                  <span>+2 400 lettres générées</span>
-                  <span className="hidden md:inline">•</span>
-                  <span>94% de taux d'entretien</span>
-                  <span className="hidden md:inline">•</span>
-                  <span>Noté 4.9/5 par nos utilisateurs</span>
+              <section className="w-screen relative left-1/2 right-1/2 -ml-[50vw] -mr-[50vw] border-y border-ink/5 py-12 overflow-hidden bg-white">
+                <div className="flex items-center justify-center gap-16 md:gap-32 text-ink/40 font-sans text-[10px] font-semibold uppercase tracking-[0.4em] whitespace-nowrap">
+                  <span>+2 400 Héritages créés</span>
+                  <span className="w-1 h-1 bg-ink/20 rounded-full"></span>
+                  <span>94% de réussite</span>
+                  <span className="w-1 h-1 bg-ink/20 rounded-full"></span>
+                  <span>Excellence certifiée</span>
                 </div>
               </section>
 
               {/* Features Section */}
-              <section className="bg-surface py-32 w-screen relative left-1/2 right-1/2 -ml-[50vw] -mr-[50vw]">
-                <div className="max-w-7xl mx-auto px-6 grid grid-cols-1 md:grid-cols-3 gap-20">
-                  <div className="flex flex-col items-center text-center space-y-6 group">
-                    <div className="w-16 h-16 bg-accent-light rounded-lg flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
-                      <Sparkles className="text-accent w-8 h-8" />
-                    </div>
-                    <h3 className="text-3xl font-display italic font-bold text-ink">Rédaction Haute Couture</h3>
-                    <p className="text-muted leading-relaxed max-w-sm">
-                      Notre technologie analyse les nuances de votre secteur pour produire un texte qui résonne avec les attentes spécifiques des recruteurs.
+              <section className="py-40 max-w-[1800px] mx-auto">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-0 border border-ink/5">
+                  <div className="p-16 flex flex-col items-start space-y-8 group border-r border-ink/5">
+                    <span className="text-[10px] font-bold text-muted uppercase tracking-[0.4em]">01 / Précision</span>
+                    <h3 className="text-4xl font-serif italic font-light text-ink">Haute Couture</h3>
+                    <p className="text-muted leading-relaxed font-serif text-lg italic font-light">
+                      Chaque mot est sélectionné avec une intention pure, créant une harmonie parfaite entre votre passé et votre futur.
                     </p>
                   </div>
-                  <div className="flex flex-col items-center text-center space-y-6 group">
-                    <div className="w-16 h-16 bg-accent-light rounded-lg flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
-                      <Target className="text-accent w-8 h-8" />
-                    </div>
-                    <h3 className="text-3xl font-display italic font-bold text-ink">Précision Chirurgicale</h3>
-                    <p className="text-muted leading-relaxed max-w-sm">
-                      Chaque mot est pesé. Nous extrayons le meilleur de votre CV pour le transformer en arguments percutants et mémorables.
+                  <div className="p-16 flex flex-col items-start space-y-8 group border-r border-ink/5">
+                    <span className="text-[10px] font-bold text-muted uppercase tracking-[0.4em]">02 / Impact</span>
+                    <h3 className="text-4xl font-serif italic font-light text-ink">Chirurgical</h3>
+                    <p className="text-muted leading-relaxed font-serif text-lg italic font-light">
+                      Nous identifions les leviers psychologiques qui déclenchent l'intérêt immédiat des décideurs.
                     </p>
                   </div>
-                  <div className="flex flex-col items-center text-center space-y-6 group">
-                    <div className="w-16 h-16 bg-accent-light rounded-lg flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
-                      <History className="text-accent w-8 h-8" />
-                    </div>
-                    <h3 className="text-3xl font-display italic font-bold text-ink">Rapidité d'Exécution</h3>
-                    <p className="text-muted leading-relaxed max-w-sm">
-                      Gagnez des heures de recherche et de rédaction. Obtenez un résultat professionnel en moins de deux minutes.
+                  <div className="p-16 flex flex-col items-start space-y-8 group">
+                    <span className="text-[10px] font-bold text-muted uppercase tracking-[0.4em]">03 / Temps</span>
+                    <h3 className="text-4xl font-serif italic font-light text-ink">Instantané</h3>
+                    <p className="text-muted leading-relaxed font-serif text-lg italic font-light">
+                      L'excellence n'attend pas. Obtenez un résultat de classe mondiale en quelques secondes seulement.
                     </p>
                   </div>
                 </div>
               </section>
 
               {/* Pricing Section */}
-              <section className="max-w-7xl mx-auto py-32 space-y-16">
-                <div className="text-center space-y-4">
-                  <h2 className="text-5xl font-display font-bold text-ink">Investissez dans votre futur</h2>
-                  <p className="text-muted text-lg max-w-2xl mx-auto">Accès illimité, sans abonnement. Payez uniquement pour ce dont vous avez besoin.</p>
+              <section className="max-w-6xl mx-auto py-40 space-y-24">
+                <div className="text-center space-y-6">
+                  <h2 className="text-6xl font-serif font-light text-ink">Investissez dans votre <span className="italic">prestige.</span></h2>
+                  <p className="text-muted text-[11px] uppercase tracking-[0.4em] max-w-2xl mx-auto">Accès exclusif, sans compromis.</p>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-5xl mx-auto">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-0 border border-ink/5">
                   {PLANS.map((plan) => (
                     <div 
                       key={plan.id}
                       className={cn(
-                        "p-10 rounded-lg border flex flex-col space-y-8 relative transition-all duration-300 hover:-translate-y-2",
+                        "p-16 flex flex-col space-y-12 relative transition-all duration-700 border-r border-ink/5 last:border-r-0",
                         plan.popular 
-                          ? "bg-ink border-ink text-white shadow-2xl" 
-                          : "bg-surface border-ink/5 shadow-sm hover:border-accent/20"
+                          ? "bg-ink text-white" 
+                          : "bg-white hover:bg-bg"
                       )}
                     >
-                      <div className="space-y-2">
-                        <h3 className="text-2xl font-display font-bold">
+                      <div className="space-y-4">
+                        <h3 className="text-3xl font-serif italic font-light">
                           {plan.name}
                         </h3>
-                        <p className={plan.popular ? "text-white/60" : "text-muted"}>
+                        <p className={cn("text-[10px] uppercase tracking-[0.3em]", plan.popular ? "text-white/50" : "text-muted")}>
                           {plan.description}
                         </p>
                       </div>
-                      <div className="text-5xl font-display font-bold">
+                      <div className="text-6xl font-serif font-light">
                         {plan.price}
                       </div>
                       {plan.popular && (
-                        <div className="bg-accent text-white px-4 py-1 rounded-full text-[10px] font-bold uppercase tracking-[0.2em] inline-block w-fit">
-                          POPULAIRE
+                        <div className="absolute top-8 right-8 text-[9px] font-bold uppercase tracking-[0.3em] opacity-40">
+                          Signature
                         </div>
                       )}
-                      <ul className="space-y-4 flex-1">
+                      <ul className="space-y-6 flex-1">
                         {plan.features.map((feature, i) => (
-                          <li key={i} className="flex items-center gap-3 text-sm">
-                            <CheckCircle2 className={cn("w-5 h-5", plan.popular ? "text-accent" : "text-accent")} />
+                          <li key={i} className="flex items-center gap-4 text-[11px] uppercase tracking-widest font-medium">
+                            <div className={cn("w-1.5 h-1.5 rounded-full", plan.popular ? "bg-white/20" : "bg-ink/10")} />
                             {feature}
                           </li>
                         ))}
@@ -379,9 +391,9 @@ export default function App() {
                       <button 
                         onClick={() => plan.id === 'gratuit' ? handleStart() : handleUpgrade(plan.priceId!, plan.limit)}
                         className={cn(
-                          "w-full py-5 rounded-lg font-bold transition-all duration-300",
+                          "w-full py-6 rounded-none font-medium text-[10px] uppercase tracking-[0.3em] transition-all duration-500",
                           plan.popular 
-                            ? "bg-accent text-white hover:bg-[#b05532]" 
+                            ? "bg-white text-ink hover:bg-white/90" 
                             : "bg-ink text-white hover:bg-ink/90"
                         )}
                       >
@@ -389,9 +401,6 @@ export default function App() {
                       </button>
                     </div>
                   ))}
-                </div>
-                <div className="text-center">
-                  <p className="text-muted text-sm italic">Aucun abonnement — accès immédiat après paiement</p>
                 </div>
               </section>
             </motion.div>
@@ -618,40 +627,40 @@ export default function App() {
       </AnimatePresence>
 
       {/* Footer */}
-      <footer className="px-6 py-20 bg-ink text-white/40 mt-32">
-        <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-2 items-center gap-12">
-          <div className="space-y-6">
-            <div className="flex items-center gap-3">
-              <Logo className="w-10 h-10 text-accent brightness-125" />
-              <h1 className="text-xl font-display font-bold tracking-tight text-white">Plume</h1>
+      <footer className="px-8 py-32 bg-ink text-white/30 mt-40">
+        <div className="max-w-[1800px] mx-auto grid grid-cols-1 md:grid-cols-2 items-start gap-24">
+          <div className="space-y-12">
+            <div className="flex items-center gap-4">
+              <Logo className="w-12 h-12 text-white/80" />
+              <h1 className="text-2xl font-serif font-medium tracking-tight text-white">Plume</h1>
             </div>
-            <p className="text-sm max-w-xs">Le service de rédaction d'élite pour les candidats qui visent l'excellence.</p>
-            <div className="space-y-2">
-              <p className="text-xs">© 2026 Plume. Tous droits réservés.</p>
-              <div className="flex items-center gap-2">
-                <span className="text-[10px] uppercase tracking-[0.2em] opacity-50">Une création de</span>
-                <span className="text-[10px] uppercase tracking-[0.2em] font-bold text-white/60">Kor Group</span>
+            <p className="text-xs max-w-xs leading-relaxed uppercase tracking-widest font-light">Le service de rédaction d'élite pour les candidats qui visent l'excellence absolue.</p>
+            <div className="space-y-4 pt-8 border-t border-white/5">
+              <p className="text-[9px] uppercase tracking-[0.3em]">© 2026 Plume — Kor Group Edition</p>
+              <div className="flex items-center gap-3">
+                <span className="text-[9px] uppercase tracking-[0.3em] opacity-30">Artisanat numérique par</span>
+                <span className="text-[9px] uppercase tracking-[0.3em] font-bold text-white/50">Kor Group</span>
               </div>
             </div>
           </div>
-          <div className="flex flex-wrap gap-x-12 gap-y-4 justify-start md:justify-end">
+          <div className="flex flex-wrap gap-x-16 gap-y-8 justify-start md:justify-end">
             <button 
               onClick={() => { setView('privacy'); window.scrollTo(0, 0); }}
-              className="hover:text-white text-sm transition-colors duration-200 uppercase tracking-widest"
+              className="hover:text-white text-[10px] transition-all duration-300 uppercase tracking-[0.3em]"
             >
               Confidentialité
             </button>
             <button 
               onClick={() => { setView('terms'); window.scrollTo(0, 0); }}
-              className="hover:text-white text-sm transition-colors duration-200 uppercase tracking-widest"
+              className="hover:text-white text-[10px] transition-all duration-300 uppercase tracking-[0.3em]"
             >
               Conditions
             </button>
             <button 
               onClick={() => { setView('contact'); window.scrollTo(0, 0); }}
-              className="hover:text-white text-sm transition-colors duration-200 uppercase tracking-widest"
+              className="hover:text-white text-[10px] transition-all duration-300 uppercase tracking-[0.3em]"
             >
-              Contact
+              Conciergerie
             </button>
           </div>
         </div>
@@ -663,17 +672,37 @@ export default function App() {
 function Logo({ className }: { className?: string }) {
   return (
     <svg 
-      viewBox="0 0 24 24" 
+      viewBox="0 0 100 100" 
       fill="none" 
-      stroke="currentColor" 
-      strokeWidth="1.5" 
-      strokeLinecap="round" 
-      strokeLinejoin="round" 
+      xmlns="http://www.w3.org/2000/svg"
       className={className}
     >
-      <path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z" />
-      <line x1="16" y1="8" x2="2" y2="22" />
-      <line x1="17.5" y1="15" x2="9" y2="15" />
+      <path 
+        d="M30 70C30 70 35 45 50 30C65 15 80 20 80 20C80 20 75 35 60 50C45 65 30 70 30 70Z" 
+        stroke="currentColor" 
+        strokeWidth="2" 
+        strokeLinecap="round" 
+        strokeLinejoin="round"
+      />
+      <path 
+        d="M30 70L20 80" 
+        stroke="currentColor" 
+        strokeWidth="2" 
+        strokeLinecap="round"
+      />
+      <path 
+        d="M45 45L40 50" 
+        stroke="currentColor" 
+        strokeWidth="1" 
+        strokeLinecap="round"
+      />
+      <path 
+        d="M55 35L50 40" 
+        stroke="currentColor" 
+        strokeWidth="1" 
+        strokeLinecap="round"
+      />
+      <circle cx="30" cy="70" r="2" fill="currentColor" />
     </svg>
   );
 }
