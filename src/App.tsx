@@ -4,7 +4,7 @@ import { Sparkles, FileText, PenTool, History, ArrowLeft, CreditCard, CheckCircl
 import StepWizard from './components/StepWizard';
 import LetterPreview from './components/LetterPreview';
 import { UserProfile, ApplicationDetails, CoverLetterRequest } from './types';
-import { generateCoverLetter, createCheckoutSession, getUsage, verifyPayment } from './services/gemini';
+import { generateCoverLetter, createCheckoutSession, getUsage, verifyPayment } from './services/claude';
 import { cn } from './lib/utils';
 
 export default function App() {
@@ -47,7 +47,14 @@ export default function App() {
         try {
           const result = await verifyPayment(sessionId);
           if (result.success) {
-            alert(`Paiement réussi ! Votre limite est maintenant de ${result.limit} lettres.`);
+            // Set plan expiry in localStorage as requested
+            const days = result.planId === 'week' ? 7 : 30;
+            const expiryDate = new Date();
+            expiryDate.setDate(expiryDate.getDate() + days);
+            localStorage.setItem('plume_plan_expiry', expiryDate.toISOString());
+            
+            alert(`Paiement réussi ! Votre accès illimité est activé jusqu'au ${expiryDate.toLocaleDateString('fr-FR')}.`);
+            
             // Refresh usage
             const data = await getUsage();
             setUsage(data);
@@ -65,7 +72,10 @@ export default function App() {
   }, []);
 
   const handleStart = () => {
-    if (usage && usage.count >= usage.limit) {
+    const expiry = localStorage.getItem('plume_plan_expiry');
+    const isPaid = expiry && new Date(expiry) > new Date();
+    
+    if (!isPaid && usage && usage.count >= 1) {
       setShowPricingModal(true);
     } else {
       setView('wizard');
@@ -75,7 +85,13 @@ export default function App() {
   const handleComplete = async (profile: UserProfile, details: ApplicationDetails) => {
     setIsGenerating(true);
     setView('preview');
-    const request: CoverLetterRequest = { profile, details };
+    
+    const planExpiryDate = localStorage.getItem('plume_plan_expiry');
+    const request: CoverLetterRequest & { planExpiryDate?: string | null } = { 
+      profile, 
+      details,
+      planExpiryDate 
+    };
     setLastRequest(request);
     
     try {
@@ -83,7 +99,7 @@ export default function App() {
       setLetter(result);
       
       // Save to history
-      if (result && !result.isPreview) {
+      if (result) {
         const newEntry = {
           id: Date.now().toString(),
           date: new Date().toLocaleDateString('fr-FR'),
@@ -105,7 +121,7 @@ export default function App() {
         setShowPricingModal(true);
         setView('landing');
       } else {
-        setLetter({ text: "Erreur de connexion avec l'IA. Veuillez réessayer.", isPreview: false });
+        setLetter({ text: error.message || "Erreur lors de la génération, réessaie.", isPreview: false });
       }
     } finally {
       setIsGenerating(false);
@@ -124,35 +140,35 @@ export default function App() {
   const PLANS = [
     {
       id: 'gratuit',
-      name: 'Plan Gratuit',
+      name: 'Gratuit',
       price: '0€',
       limit: 1,
-      description: 'Pour tester le service',
-      features: ['Aperçu de votre lettre', 'Analyse CV incluse'],
+      description: 'Essaie gratuitement — aucune carte requise',
+      features: ['1 lettre offerte', 'Analyse CV incluse', 'Ton personnalisé'],
       color: 'stone-100',
       textColor: 'stone-900',
-      cta: 'Essaie gratuitement'
+      cta: 'Commencer'
     },
     {
       id: 'semaine',
-      name: 'Plan Semaine',
+      name: 'Semaine',
       price: '9,90€',
-      limit: 9999, // Unlimited
+      limit: 9999,
       priceId: import.meta.env.VITE_STRIPE_PRICE_WEEK || 'price_1T7dc5GyyK4nIHPgt30Hgcrr',
-      description: 'Idéal pour une recherche intensive courte',
-      features: ['Lettres illimitées (7j)', 'Analyse CV incluse', 'Export PDF + Word'],
+      description: 'Accès immédiat après paiement',
+      features: ['Lettres illimitées (7j)', 'Analyse CV incluse', 'Export PDF + Word', 'Aucun abonnement'],
       color: 'stone-100',
       textColor: 'stone-900',
       cta: 'Choisir'
     },
     {
       id: 'mensuel',
-      name: 'Plan Mensuel',
-      price: '14,90€/mois',
-      limit: 9999, // Unlimited
+      name: 'Mensuel',
+      price: '14,90€',
+      limit: 9999,
       priceId: import.meta.env.VITE_STRIPE_PRICE_MONTH || 'price_1T7dbeGyyK4nIHPgf8HSXE5X',
-      description: 'Pour une recherche d\'emploi qui dure',
-      features: ['Lettres illimitées', 'Analyse CV incluse', 'Export PDF + Word', 'Support prioritaire'],
+      description: 'Accès immédiat après paiement',
+      features: ['Lettres illimitées (30j)', 'Analyse CV incluse', 'Export PDF + Word', 'Badge POPULAIRE', 'Aucun abonnement'],
       popular: true,
       color: 'stone-900',
       textColor: 'white',
@@ -389,6 +405,11 @@ export default function App() {
                     <div className={cn("text-4xl font-display font-bold", plan.popular ? "text-white" : "text-stone-900")}>
                       {plan.price}
                     </div>
+                    {plan.popular && (
+                      <div className="bg-stone-800 text-stone-300 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest inline-block w-fit">
+                        POPULAIRE
+                      </div>
+                    )}
                     <ul className="space-y-4 flex-1">
                       {plan.features.map((feature, i) => (
                         <li key={i} className={cn("flex items-center gap-3", plan.popular ? "text-stone-300" : "text-stone-600")}>
@@ -497,7 +518,7 @@ export default function App() {
                   >
                     {plan.popular && (
                       <div className="absolute -top-4 left-1/2 -translate-x-1/2 bg-stone-900 text-white text-[10px] font-bold px-4 py-1 rounded-full uppercase tracking-widest border border-white/20">
-                        Populaire
+                        POPULAIRE
                       </div>
                     )}
                     
@@ -528,6 +549,7 @@ export default function App() {
                     <button 
                       onClick={() => {
                         if (plan.id === 'gratuit') {
+                          setView('wizard');
                           setShowPricingModal(false);
                         } else {
                           handleUpgrade(plan.priceId!, plan.limit);
@@ -540,14 +562,14 @@ export default function App() {
                           : "bg-stone-900 text-white hover:bg-stone-800"
                       )}
                     >
-                      {plan.id === 'gratuit' ? 'Essaie gratuitement — aucune carte requise' : plan.cta}
+                      {plan.cta}
                     </button>
                   </div>
                 ))}
               </div>
               
               <div className="text-center space-y-2">
-                <p className="text-sm font-medium text-stone-900">Aucun abonnement caché — annulation en 1 clic</p>
+                <p className="text-sm font-medium text-stone-900">Aucun abonnement — accès immédiat après paiement</p>
                 <p className="text-xs text-stone-400">Paiement sécurisé par Stripe.</p>
               </div>
             </motion.div>

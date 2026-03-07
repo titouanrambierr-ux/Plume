@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 import { UserProfile, ApplicationDetails, Sector } from '../types';
 import { cn } from '../lib/utils';
-import { analyzeCV } from '../services/gemini';
+import { analyzeCV } from '../services/claude';
 
 interface StepWizardProps {
   onComplete: (profile: UserProfile, details: ApplicationDetails) => void;
@@ -107,9 +107,9 @@ export default function StepWizard({ onComplete, isGenerating }: StepWizardProps
       setAnalysisSuccess(true);
       setIsAnalyzing(false);
       
-      // Immediate transition to next step as requested
+      // Immediate transition to Step 3 (skipping Step 2) as requested
       setTimeout(() => {
-        nextStep();
+        setStep(3);
       }, 500);
     };
     reader.readAsDataURL(file);
@@ -120,7 +120,9 @@ export default function StepWizard({ onComplete, isGenerating }: StepWizardProps
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (step < 4) {
+    if (step === 1 && analysisSuccess) {
+      setStep(3);
+    } else if (step < 4) {
       nextStep();
     } else {
       onComplete(profile, details);

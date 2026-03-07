@@ -1,8 +1,10 @@
 import express from "express";
-import { GoogleGenAI, Type } from "@google/genai";
+import Anthropic from '@anthropic-ai/sdk';
 import Stripe from "stripe";
 
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || "" });
+const anthropic = new Anthropic({
+  apiKey: process.env.ANTHROPIC_API_KEY || ""
+});
 
 let stripe: Stripe | null = null;
 function getStripe() {
@@ -70,7 +72,7 @@ app.post("/api/verify-payment", async (req, res) => {
 
       const currentUsage = usageStore[ip] || { used: 0, limit: 1 };
       usageStore[ip] = { used: currentUsage.used, limit: 9999, expiresAt: expirationDate };
-      res.json({ success: true, limit: usageStore[ip].limit });
+      res.json({ success: true, limit: usageStore[ip].limit, planId });
     } else {
       res.status(400).json({ error: "Payment not completed" });
     }
@@ -82,59 +84,91 @@ app.post("/api/verify-payment", async (req, res) => {
 app.post("/api/analyze-cv", async (req, res) => {
   try {
     const { pdfBase64 } = req.body;
-    const response = await ai.models.generateContent({
-      model: "gemini-3.1-pro-preview",
-      contents: [{ parts: [{ inlineData: { mimeType: "application/pdf", data: pdfBase64 } }, { text: "Analyse ce CV et extrais les informations suivantes au format JSON : fullName, email, phone, address, education, experience, skills, personality." }] }],
-      config: {
-        responseMimeType: "application/json",
-        responseSchema: {
-          type: Type.OBJECT,
-          properties: {
-            fullName: { type: Type.STRING },
-            email: { type: Type.STRING },
-            phone: { type: Type.STRING },
-            address: { type: Type.STRING },
-            education: { type: Type.STRING },
-            experience: { type: Type.STRING },
-            skills: { type: Type.STRING },
-            personality: { type: Type.STRING },
-          },
-        },
-      },
+    if (!pdfBase64) return res.status(400).json({ error: "Missing PDF data" });
+
+    const response = await anthropic.messages.create({
+      model: 'claude-3-5-sonnet-20241022',
+      max_tokens: 2048,
+      system: "Tu es un assistant spécialisé dans l'analyse de CV. Tu réponds exclusivement en JSON.",
+      messages: [
+        { 
+          role: 'user', 
+          content: [
+            {
+              type: 'text',
+              text: "Analyse ce CV et extrais les informations en JSON : fullName, email, phone, address, education, experience, skills, technicalSkills, projects, personality."
+            },
+            {
+              type: 'document',
+              source: {
+                type: 'base64',
+                media_type: 'application/pdf',
+                data: pdfBase64
+              }
+            }
+          ] as any
+        }
+      ]
     });
-    res.json(JSON.parse(response.text || "{}"));
+
+    const text = response.content[0].type === 'text' ? response.content[0].text : '';
+    res.json(JSON.parse(text || "{}"));
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    console.error("CV Analysis Error:", error);
+    if (error.status === 529) {
+      return res.status(529).json({ error: "Service temporairement surchargé, réessaie dans quelques secondes." });
+    }
+    res.status(500).json({ error: "Erreur lors de l'analyse du CV", details: error.message });
   }
 });
 
 app.post("/api/generate-letter", async (req, res) => {
   try {
+    const { profile, details, planExpiryDate } = req.body;
     const ip = req.ip || "anonymous";
-    const usage = usageStore[ip] || { used: 0, limit: 1 };
     
-    if (usage.expiresAt && Date.now() > usage.expiresAt) {
-      usageStore[ip] = { used: usage.used, limit: 1 };
-      return res.status(403).json({ error: "Limit reached", message: "Abonnement expiré." });
+    const isPaid = planExpiryDate && new Date(planExpiryDate) > new Date();
+    const usage = usageStore[ip] || { used: 0, limit: 1 };
+
+    if (!isPaid && usage.used >= 1) {
+      return res.status(403).json({ 
+        error: "Limit reached", 
+        message: "Vous avez déjà utilisé votre lettre offerte. Veuillez choisir un pack pour continuer." 
+      });
     }
 
-    if (usage.used >= usage.limit) {
-      return res.status(403).json({ error: "Limit reached", message: `Limite de ${usage.limit === 9999 ? 'illimitée' : usage.limit} atteinte.` });
-    }
-    const { profile, details } = req.body;
-    const systemInstruction = "Tu es un expert en recrutement. Rédige une lettre de motivation humaine et percutante.";
-    const parts: any[] = [{ text: `Profil : ${JSON.stringify({ ...profile, cvBase64: undefined })}\nDétails : ${JSON.stringify(details)}` }];
-    if (profile.cvBase64) parts.unshift({ inlineData: { mimeType: "application/pdf", data: profile.cvBase64 } });
+    const prompt = `Tu es un expert en recrutement français avec 15 ans d'expérience RH. 
+Tu rédiges des lettres de motivation qui décrochent des entretiens.
 
-    const response = await ai.models.generateContent({
-      model: "gemini-3.1-pro-preview",
-      contents: { parts },
-      config: { systemInstruction, temperature: 0.8 },
+CV du candidat : ${JSON.stringify(profile)}
+Offre d'emploi : ${JSON.stringify(details)}
+Ton souhaité : ${details.tone || 'Professionnel'}
+
+Rédige une lettre de motivation en français qui :
+- Commence par une accroche percutante et originale (jamais "Je me permets de vous contacter")
+- Met en valeur 3 compétences clés du CV qui matchent l'offre
+- Montre une vraie connaissance de l'entreprise
+- Se termine par un call-to-action fort
+- Fait exactement 3 paragraphes, 300-350 mots
+- Sonne humain, pas généré par IA
+
+Réponds uniquement avec la lettre, sans commentaires.`;
+
+    const response = await anthropic.messages.create({
+      model: 'claude-3-5-sonnet-20241022',
+      max_tokens: 1024,
+      messages: [{ role: 'user', content: prompt }]
     });
+
+    const text = response.content[0].type === 'text' ? response.content[0].text : '';
     usageStore[ip] = { ...usage, used: usage.used + 1 };
-    res.json({ text: response.text });
+    res.json({ text, isPreview: false });
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    console.error("Letter Generation Error:", error);
+    if (error.status === 529) {
+      return res.status(529).json({ error: "Service temporairement surchargé, réessaie dans quelques secondes." });
+    }
+    res.status(500).json({ error: "Erreur lors de la génération, réessaie.", details: error.message });
   }
 });
 
