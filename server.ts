@@ -7,8 +7,14 @@ import Stripe from "stripe";
 dotenv.config();
 
 const anthropic = new Anthropic({
-  apiKey: process.env.ANTHROPIC_API_KEY || ""
+  apiKey: process.env.ANTHROPIC_API_KEY || process.env.GEMINI_API_KEY || ""
 });
+
+// Helper to check if API key is valid-ish
+const hasApiKey = () => {
+  const key = process.env.ANTHROPIC_API_KEY || process.env.GEMINI_API_KEY;
+  return key && key.length > 10;
+};
 
 // Lazy init Stripe
 let stripe: Stripe | null = null;
@@ -133,28 +139,24 @@ async function startServer() {
   // API Route: Analyze CV
   app.post("/api/analyze-cv", async (req, res) => {
     try {
-      const { pdfBase64 } = req.body;
-      if (!pdfBase64) return res.status(400).json({ error: "Missing PDF data" });
+      if (!hasApiKey()) {
+        return res.status(401).json({ error: "Clé API manquante." });
+      }
 
-      const prompt = `Analyse ce CV (données base64 fournies) et extrais les informations suivantes au format JSON uniquement : fullName, email, phone, address, education, experience, skills, technicalSkills, projects, personality. Sois précis et synthétique. Pour technicalSkills, liste les outils et technos. Pour projects, extrais les projets personnels ou académiques pertinents.
-      
-      CV DATA (Base64): ${pdfBase64.substring(0, 1000)}... [TRUNCATED FOR PROMPT, USE FULL DATA IF POSSIBLE]`;
-      
-      // Note: Claude doesn't support direct PDF base64 in the same way as Gemini in this simple text prompt.
-      // Usually you'd use a vision model or a specific document processing tool, but here we'll assume the user wants a text extraction if possible or we'll just use the prompt.
-      // Actually, Claude 3.5 Sonnet supports PDF if sent as a document.
-      
+      const { pdfBase64 } = req.body;
+      if (!pdfBase64) return res.status(400).json({ error: "Données PDF manquantes." });
+
       const response = await anthropic.messages.create({
-        model: 'claude-3-5-sonnet-20241022', // Using the latest stable Sonnet for now as 'claude-sonnet-4-20250514' might be a future/placeholder name or specific request
+        model: 'claude-3-5-sonnet-20241022',
         max_tokens: 2048,
-        system: "Tu es un assistant spécialisé dans l'analyse de CV. Tu réponds exclusivement en JSON.",
+        system: "Tu es un expert en recrutement et analyse de carrière. Ton rôle est d'extraire avec une précision chirurgicale les informations d'un CV pour permettre la rédaction d'une lettre de motivation parfaite. Tu réponds exclusivement en JSON. Ne mets pas de balises markdown autour du JSON.",
         messages: [
           { 
             role: 'user', 
             content: [
               {
                 type: 'text',
-                text: "Analyse ce CV et extrais les informations en JSON."
+                text: "Analyse ce CV et extrais les informations suivantes en JSON : fullName, email, phone, address, education (liste d'objets avec diplôme et école), experience (liste d'objets avec poste, entreprise, durée et réalisations clés), skills (compétences douces), technicalSkills (compétences dures), projects (projets marquants), personality (traits de caractère déduits)."
               },
               {
                 type: 'document',
@@ -164,18 +166,16 @@ async function startServer() {
                   data: pdfBase64
                 }
               }
-            ] as any // document type is supported in newer SDK versions/models
+            ] as any
           }
         ]
       });
 
       const text = response.content[0].type === 'text' ? response.content[0].text : '';
-      res.json(JSON.parse(text || "{}"));
+      const jsonStr = text.replace(/```json/g, '').replace(/```/g, '').trim();
+      res.json(JSON.parse(jsonStr || "{}"));
     } catch (error: any) {
       console.error("CV Analysis Error:", error);
-      if (error.status === 529) {
-        return res.status(529).json({ error: "Service temporairement surchargé, réessaie dans quelques secondes." });
-      }
       res.status(500).json({ error: "Erreur lors de l'analyse du CV", details: error.message });
     }
   });
@@ -183,47 +183,81 @@ async function startServer() {
   // API Route: Generate Cover Letter
   app.post("/api/generate-letter", async (req, res) => {
     try {
-      const { profile, details, planExpiryDate } = req.body;
+      if (!hasApiKey()) {
+        return res.status(401).json({ 
+          error: "Clé API manquante ou invalide.", 
+          details: "Veuillez configurer ANTHROPIC_API_KEY dans les secrets de l'application." 
+        });
+      }
+
+      const { profile, details, planExpiryDate, refinement } = req.body;
       const ip = req.ip || "anonymous";
       
-      // Check for plan expiry from request (as requested by user to use localStorage logic)
       const isPaid = planExpiryDate && new Date(planExpiryDate) > new Date();
-      
       const usage = usageStore[ip] || { used: 0, limit: 1 };
 
-      // If not paid and already used the free letter, block
-      if (!isPaid && usage.used >= 1) {
+      if (!isPaid && usage.used >= 1 && !refinement) {
         return res.status(403).json({ 
           error: "Limit reached", 
           message: "Vous avez déjà utilisé votre lettre offerte. Veuillez choisir un pack pour continuer." 
         });
       }
 
-      const prompt = `Tu es un expert en recrutement français avec 15 ans d'expérience RH. 
-Tu rédiges des lettres de motivation qui décrochent des entretiens.
-
-CV du candidat : ${JSON.stringify(profile)}
-Offre d'emploi : ${JSON.stringify(details)}
-Ton souhaité : ${details.tone || 'Professionnel'}
-
-Rédige une lettre de motivation en français qui :
-- Commence par une accroche percutante et originale (jamais "Je me permets de vous contacter")
-- Met en valeur 3 compétences clés du CV qui matchent l'offre
-- Montre une vraie connaissance de l'entreprise
-- Se termine par un call-to-action fort
-- Fait exactement 3 paragraphes, 300-350 mots
-- Sonne humain, pas généré par IA
-
-Réponds uniquement avec la lettre, sans commentaires.`;
-
       const response = await anthropic.messages.create({
-        model: 'claude-3-5-sonnet-20241022', // Using Sonnet 3.5
-        max_tokens: 1024,
-        messages: [{ role: 'user', content: prompt }]
+        model: 'claude-3-5-sonnet-20241022',
+        max_tokens: 1500,
+        system: `Tu es le plus grand expert français en rédaction de lettres de motivation, reconnu pour ton style à la fois élégant, moderne et extrêmement convaincant. 
+Ton objectif est de rédiger une lettre si parfaite qu'elle semble avoir été écrite par le candidat lui-même après des jours de réflexion.
+
+RÈGLES D'OR :
+1. HUMANITÉ : Évite absolument tout ce qui ressemble à une IA. Pas de listes à puces, pas de phrases trop longues ou trop complexes, pas de termes génériques comme "synergie", "catalyseur", "passionné par les défis".
+2. STRUCTURE "VOUS - MOI - NOUS" :
+   - VOUS (L'entreprise) : Montre que tu as compris leurs enjeux actuels, leur culture et pourquoi ils sont uniques sur le marché. Ne te contente pas de les flatter, analyse-les.
+   - MOI (Le candidat) : Ne liste pas tes compétences. Raconte une ou deux réalisations concrètes extraites du CV qui prouvent que tu es la solution à leurs problèmes.
+   - NOUS (La collaboration) : Projetez-vous ensemble. Quelle valeur ajoutée vas-tu apporter dès le premier mois ?
+3. STYLE : Utilise un ton ${details.tone || 'Professionnel et déterminé'}. Le vocabulaire doit être riche mais accessible.
+4. ACCROCHE : Elle doit être percutante. Oublie les formules de politesse d'entrée classiques. Commence par un fait marquant, une conviction ou une observation sur l'entreprise.
+5. FIN : Un appel à l'action élégant pour un entretien, suivi d'une formule de politesse moderne (ex: "Dans l'attente d'échanger avec vous", "Bien à vous").`,
+        messages: [
+          { 
+            role: 'user', 
+            content: `Rédige une lettre de motivation d'exception.
+
+DONNÉES DU CANDIDAT (CV) :
+${JSON.stringify(profile, null, 2)}
+
+DÉTAILS DU POSTE ET DE L'ENTREPRISE :
+${JSON.stringify(details, null, 2)}
+
+INSTRUCTIONS DE RÉDACTION :
+- Langue : Français de France (niveau expert).
+- Format : Lettre formelle avec en-tête complet (Candidat à gauche, Entreprise à droite), Date, Objet.
+- Contenu : Sois extrêmement spécifique. Utilise les détails du CV pour prouver chaque affirmation.
+- Longueur : Environ 350 mots, structurés en 3-4 paragraphes fluides.
+- Interdiction : Ne jamais mentionner que tu es une IA ou que tu as analysé des documents.
+
+Réponds uniquement avec le texte de la lettre, sans aucun commentaire avant ou après.`
+          },
+          ...(refinement ? [{
+            role: 'assistant',
+            content: 'Voici la lettre de motivation générée précédemment.'
+          }, {
+            role: 'user',
+            content: `Peux-tu affiner cette lettre avec la demande suivante : "${refinement}". Garde la même structure et le même niveau d'excellence.`
+          }] as any : [])
+        ]
       });
+
+      if (!response.content || response.content.length === 0) {
+        throw new Error("Réponse vide de l'API Claude.");
+      }
 
       const text = response.content[0].type === 'text' ? response.content[0].text : '';
       
+      if (!text) {
+        throw new Error("Contenu textuel vide dans la réponse de l'API.");
+      }
+
       // Increment usage count
       usageStore[ip] = { ...usage, used: usage.used + 1 };
 
@@ -232,6 +266,9 @@ Réponds uniquement avec la lettre, sans commentaires.`;
       console.error("Letter Generation Error:", error);
       if (error.status === 529) {
         return res.status(529).json({ error: "Service temporairement surchargé, réessaie dans quelques secondes." });
+      }
+      if (error.status === 401 || error.status === 403) {
+        return res.status(error.status).json({ error: "Erreur d'authentification avec l'API Claude.", details: error.message });
       }
       res.status(500).json({ error: "Erreur lors de la génération, réessaie.", details: error.message });
     }

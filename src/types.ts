@@ -29,9 +29,11 @@ export interface ApplicationDetails {
   companyName?: string;
   jobDescription?: string;
   reason?: string;
+  tone?: string;
 }
 
 export interface CoverLetterRequest {
   profile: UserProfile;
   details: ApplicationDetails;
+  refinement?: string;
 }

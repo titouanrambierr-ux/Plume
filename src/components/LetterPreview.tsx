@@ -10,14 +10,24 @@ import { saveAs } from 'file-saver';
 interface LetterPreviewProps {
   content: string;
   isPreview?: boolean;
-  onRegenerate: () => void;
+  onRegenerate: (refinement?: string) => void;
   isGenerating: boolean;
 }
 
 export default function LetterPreview({ content, isPreview, onRegenerate, isGenerating }: LetterPreviewProps) {
   const [copied, setCopied] = useState(false);
   const [showExportMenu, setShowExportMenu] = useState(false);
+  const [refinement, setRefinement] = useState('');
+  const [showRefine, setShowRefine] = useState(false);
   const printRef = useRef<HTMLDivElement>(null);
+
+  const handleRefine = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!refinement.trim()) return;
+    onRegenerate(refinement);
+    setRefinement('');
+    setShowRefine(false);
+  };
 
   const handleCopy = () => {
     navigator.clipboard.writeText(content);
@@ -98,32 +108,88 @@ export default function LetterPreview({ content, isPreview, onRegenerate, isGene
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      className="max-w-4xl mx-auto space-y-6"
+      className="max-w-4xl mx-auto space-y-8"
     >
-      <div className="flex items-center justify-between bg-white p-4 rounded-2xl border border-stone-200 shadow-sm">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 bg-stone-100 rounded-xl flex items-center justify-center">
-            <FileText className="w-5 h-5 text-stone-600" />
+      <div className="flex items-center justify-between bg-surface p-6 rounded-lg border border-ink/5 shadow-sm">
+        <div className="flex items-center gap-4">
+          <div className="w-12 h-12 bg-accent-light rounded-lg flex items-center justify-center">
+            <FileText className="w-6 h-6 text-accent" />
           </div>
           <div>
-            <h3 className="font-bold text-stone-900">Votre lettre est prête</h3>
-            <p className="text-xs text-stone-500">Relisez-la attentivement avant de l'envoyer.</p>
+            <h3 className="font-display font-bold text-ink text-lg">Votre lettre est prête</h3>
+            <p className="text-xs text-muted uppercase tracking-widest">Relisez-la attentivement</p>
           </div>
         </div>
-        <div className="flex gap-2 relative">
+        <div className="flex gap-3 relative">
           {!isPreview && (
             <>
+              <div className="relative">
+                <button
+                  onClick={() => setShowRefine(!showRefine)}
+                  disabled={isGenerating}
+                  className={cn(
+                    "p-2.5 rounded-lg transition-all flex items-center gap-2 border",
+                    showRefine ? "bg-ink border-ink text-white" : "text-muted border-ink/5 hover:text-ink hover:bg-bg"
+                  )}
+                  title="Affiner la lettre"
+                >
+                  <Sparkles className={cn("w-5 h-5", isGenerating && "animate-pulse")} />
+                  <span className="text-xs font-bold hidden md:inline uppercase tracking-widest">Affiner</span>
+                </button>
+
+                <AnimatePresence>
+                  {showRefine && (
+                    <motion.div
+                      initial={{ opacity: 0, scale: 0.95, y: 10 }}
+                      animate={{ opacity: 1, scale: 1, y: 0 }}
+                      exit={{ opacity: 0, scale: 0.95, y: 10 }}
+                      className="absolute right-0 mt-3 w-80 bg-surface border border-ink/10 rounded-lg shadow-2xl z-30 p-6 space-y-4"
+                    >
+                      <div className="space-y-1">
+                        <h4 className="text-sm font-display font-bold text-ink">Perfectionnez votre lettre</h4>
+                        <p className="text-[10px] text-muted uppercase tracking-widest">Demandez une modification spécifique</p>
+                      </div>
+                      <form onSubmit={handleRefine} className="space-y-3">
+                        <textarea
+                          autoFocus
+                          value={refinement}
+                          onChange={(e) => setRefinement(e.target.value)}
+                          placeholder="Ex: Rends le ton plus créatif..."
+                          className="w-full px-4 py-3 bg-bg border border-ink/5 rounded-lg text-sm focus:ring-1 focus:ring-accent outline-none min-h-[100px]"
+                        />
+                        <div className="flex justify-end gap-3">
+                          <button
+                            type="button"
+                            onClick={() => setShowRefine(false)}
+                            className="px-3 py-1.5 text-[10px] font-bold text-muted hover:text-ink uppercase tracking-widest"
+                          >
+                            Annuler
+                          </button>
+                          <button
+                            type="submit"
+                            disabled={!refinement.trim() || isGenerating}
+                            className="px-5 py-2 bg-accent text-white rounded-lg text-[10px] font-bold hover:bg-[#b05532] disabled:opacity-50 uppercase tracking-widest"
+                          >
+                            Appliquer
+                          </button>
+                        </div>
+                      </form>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+
               <button
-                onClick={onRegenerate}
+                onClick={() => onRegenerate()}
                 disabled={isGenerating}
-                className="p-2 text-stone-500 hover:text-stone-900 hover:bg-stone-100 rounded-lg transition-all"
+                className="p-2.5 text-muted hover:text-ink hover:bg-bg border border-ink/5 rounded-lg transition-all"
                 title="Régénérer"
               >
                 <RefreshCw className={cn("w-5 h-5", isGenerating && "animate-spin")} />
               </button>
               <button
                 onClick={handleCopy}
-                className="flex items-center gap-2 px-4 py-2 bg-stone-100 text-stone-900 rounded-lg font-medium hover:bg-stone-200 transition-all"
+                className="flex items-center gap-2 px-5 py-2.5 bg-bg text-ink border border-ink/5 rounded-lg font-bold text-xs uppercase tracking-widest hover:bg-ink/5 transition-all"
               >
                 {copied ? <Check className="w-4 h-4 text-green-600" /> : <Copy className="w-4 h-4" />}
                 {copied ? "Copié !" : "Copier"}
@@ -131,7 +197,7 @@ export default function LetterPreview({ content, isPreview, onRegenerate, isGene
 
               <button
                 onClick={handlePrint}
-                className="p-2 text-stone-500 hover:text-stone-900 hover:bg-stone-100 rounded-lg transition-all"
+                className="p-2.5 text-muted hover:text-ink hover:bg-bg border border-ink/5 rounded-lg transition-all"
                 title="Imprimer"
               >
                 <Printer className="w-5 h-5" />
@@ -140,7 +206,7 @@ export default function LetterPreview({ content, isPreview, onRegenerate, isGene
               <div className="relative">
                 <button
                   onClick={() => setShowExportMenu(!showExportMenu)}
-                  className="flex items-center gap-2 px-4 py-2 bg-stone-900 text-white rounded-lg font-medium hover:bg-stone-800 transition-all shadow-lg shadow-stone-900/20"
+                  className="flex items-center gap-2 px-5 py-2.5 bg-ink text-white rounded-lg font-bold text-xs uppercase tracking-widest hover:bg-ink/90 transition-all shadow-lg shadow-ink/10"
                 >
                   <FileDown className="w-4 h-4" />
                   Exporter
@@ -158,27 +224,27 @@ export default function LetterPreview({ content, isPreview, onRegenerate, isGene
                         initial={{ opacity: 0, y: 10, scale: 0.95 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                        className="absolute right-0 mt-2 w-48 bg-white border border-stone-200 rounded-xl shadow-xl z-20 overflow-hidden"
+                        className="absolute right-0 mt-3 w-56 bg-surface border border-ink/10 rounded-lg shadow-2xl z-20 overflow-hidden"
                       >
                         <button
                           onClick={exportToPDF}
-                          className="w-full px-4 py-3 text-left text-sm font-medium text-stone-700 hover:bg-stone-50 flex items-center gap-2"
+                          className="w-full px-6 py-4 text-left text-[10px] font-bold text-ink hover:bg-bg flex items-center gap-3 uppercase tracking-widest"
                         >
-                          <div className="w-2 h-2 rounded-full bg-red-500" />
+                          <div className="w-2 h-2 rounded-full bg-accent" />
                           Format PDF (.pdf)
                         </button>
                         <button
                           onClick={exportToDOCX}
-                          className="w-full px-4 py-3 text-left text-sm font-medium text-stone-700 hover:bg-stone-50 flex items-center gap-2"
+                          className="w-full px-6 py-4 text-left text-[10px] font-bold text-ink hover:bg-bg flex items-center gap-3 uppercase tracking-widest"
                         >
                           <div className="w-2 h-2 rounded-full bg-blue-500" />
                           Format Word (.docx)
                         </button>
                         <button
                           onClick={handleDownloadTxt}
-                          className="w-full px-4 py-3 text-left text-sm font-medium text-stone-700 hover:bg-stone-50 flex items-center gap-2"
+                          className="w-full px-6 py-4 text-left text-[10px] font-bold text-ink hover:bg-bg flex items-center gap-3 uppercase tracking-widest"
                         >
-                          <div className="w-2 h-2 rounded-full bg-stone-400" />
+                          <div className="w-2 h-2 rounded-full bg-muted" />
                           Texte brut (.txt)
                         </button>
                       </motion.div>
@@ -189,7 +255,7 @@ export default function LetterPreview({ content, isPreview, onRegenerate, isGene
             </>
           )}
           {isPreview && (
-            <div className="flex items-center gap-2 px-4 py-2 bg-stone-900 text-white rounded-lg font-bold text-sm">
+            <div className="flex items-center gap-2 px-5 py-2.5 bg-accent text-white rounded-lg font-bold text-[10px] uppercase tracking-widest">
               <Sparkles className="w-4 h-4" />
               Aperçu limité
             </div>
@@ -199,31 +265,28 @@ export default function LetterPreview({ content, isPreview, onRegenerate, isGene
 
       <div 
         ref={printRef}
-        className="bg-white p-16 md:p-24 rounded-sm border border-stone-200 shadow-2xl shadow-stone-200/50 min-h-[842px] w-full max-w-[800px] mx-auto relative overflow-hidden flex flex-col print:shadow-none print:border-none print:p-0"
+        className="bg-surface p-16 md:p-24 rounded-lg border border-ink/5 shadow-2xl shadow-ink/5 min-h-[842px] w-full max-w-[800px] mx-auto relative overflow-hidden flex flex-col print:shadow-none print:border-none print:p-0"
       >
         {/* Paper texture effect */}
-        <div className="absolute inset-0 opacity-[0.02] pointer-events-none bg-[url('https://www.transparenttextures.com/patterns/natural-paper.png')] print:hidden" />
-        
-        {/* Subtle margin lines for a professional feel */}
-        <div className="absolute left-12 top-0 bottom-0 w-px bg-stone-50 print:hidden" />
+        <div className="absolute inset-0 opacity-[0.03] pointer-events-none bg-[url('https://www.transparenttextures.com/patterns/natural-paper.png')] print:hidden" />
         
         <div className={cn(
-          "relative z-10 markdown-body font-serif text-[17px] leading-[1.6] text-stone-800 flex-1 print:text-black",
+          "relative z-10 markdown-body font-display text-[18px] leading-[1.6] text-ink flex-1 print:text-black",
           isPreview && "select-none"
         )}>
           <ReactMarkdown>{content}</ReactMarkdown>
           
           {isPreview && (
-            <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-white via-white/95 to-transparent flex flex-col items-center justify-end pb-20 gap-6">
-              <div className="text-center space-y-2 px-8">
-                <h4 className="text-2xl font-display font-bold text-stone-900">Débloquez votre lettre complète</h4>
-                <p className="text-stone-500 text-sm max-w-sm mx-auto">
+            <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-surface via-surface/95 to-transparent flex flex-col items-center justify-end pb-20 gap-8">
+              <div className="text-center space-y-4 px-8">
+                <h4 className="text-3xl font-display font-bold text-ink">Débloquez votre lettre complète</h4>
+                <p className="text-muted text-sm max-w-sm mx-auto leading-relaxed">
                   Votre lettre personnalisée est prête. Choisissez un pack pour accéder au contenu complet et l'exporter en PDF ou Word.
                 </p>
               </div>
               <button 
                 onClick={() => window.location.href = '#pricing'}
-                className="px-8 py-4 bg-stone-900 text-white rounded-xl font-bold shadow-xl shadow-stone-900/20 hover:scale-105 transition-all flex items-center gap-2"
+                className="px-10 py-5 bg-accent text-white rounded-lg font-bold shadow-xl shadow-accent/20 hover:scale-105 transition-all flex items-center gap-3 uppercase tracking-widest text-xs"
               >
                 Voir les tarifs
                 <ChevronRight className="w-4 h-4" />
@@ -233,15 +296,15 @@ export default function LetterPreview({ content, isPreview, onRegenerate, isGene
         </div>
 
         {/* Footer decoration */}
-        <div className="mt-12 pt-8 border-t border-stone-50 flex justify-between items-center opacity-40 print:hidden">
-          <div className="text-[10px] uppercase tracking-[0.2em] font-sans">Document généré par Plume AI</div>
-          <div className="w-8 h-px bg-stone-300" />
+        <div className="mt-16 pt-8 border-t border-ink/5 flex justify-between items-center opacity-40 print:hidden">
+          <div className="text-[9px] uppercase tracking-[0.3em] font-sans font-bold text-ink">Document généré par Plume</div>
+          <div className="w-12 h-px bg-accent" />
         </div>
       </div>
 
       <div className="flex justify-center pb-12">
-        <p className="text-stone-400 text-sm italic">
-          Astuce : Une lettre de motivation est plus efficace quand elle est relue et légèrement ajustée par vos soins.
+        <p className="text-muted text-xs italic uppercase tracking-widest text-center max-w-md">
+          Une lettre de motivation est plus efficace quand elle est relue et légèrement ajustée par vos soins.
         </p>
       </div>
     </motion.div>

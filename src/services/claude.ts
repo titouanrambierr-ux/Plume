@@ -49,7 +49,11 @@ export async function generateCoverLetter(request: CoverLetterRequest & { planEx
 
   if (!response.ok) {
     const errorData = await response.json().catch(() => ({}));
-    throw new Error(errorData.error || "Failed to generate cover letter");
+    const details = errorData.details || errorData.message;
+    const message = details 
+      ? `${errorData.error}: ${details}` 
+      : (errorData.error || "Failed to generate cover letter");
+    throw new Error(message);
   }
 
   return response.json();
