@@ -1,17 +1,15 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Sparkles, FileText, PenTool, History, ArrowLeft, CreditCard, CheckCircle2, X, Check } from 'lucide-react';
+import { Sparkles, FileText, PenTool, History, ArrowLeft, CreditCard, CheckCircle2, X, Check, ChevronRight, Menu, LayoutDashboard, Zap, ShieldCheck, Award } from 'lucide-react';
 import StepWizard from './components/StepWizard';
 import LetterPreview from './components/LetterPreview';
-import PrivacyPolicy from './components/PrivacyPolicy';
-import TermsOfService from './components/TermsOfService';
-import ContactChat from './components/ContactChat';
 import { UserProfile, ApplicationDetails, CoverLetterRequest } from './types';
-import { generateCoverLetter, createCheckoutSession, getUsage, verifyPayment } from './services/claude';
+import { createCheckoutSession, getUsage, verifyPayment, incrementUsage } from './services/claude';
+import { generateCoverLetter } from './services/gemini';
 import { cn } from './lib/utils';
 
 export default function App() {
-  const [view, setView] = useState<'landing' | 'wizard' | 'preview' | 'pricing' | 'privacy' | 'terms' | 'contact'>('landing');
+  const [view, setView] = useState<'landing' | 'wizard' | 'preview' | 'pricing'>('landing');
   const [isGenerating, setIsGenerating] = useState(false);
   const [letter, setLetter] = useState<{ text: string; isPreview: boolean } | null>(null);
   const [lastRequest, setLastRequest] = useState<CoverLetterRequest | null>(null);
@@ -99,16 +97,27 @@ export default function App() {
     
     try {
       const result = await generateCoverLetter(request);
-      setLetter(result);
+      
+      // Force preview mode for free users
+      const isPaid = planExpiryDate && new Date(planExpiryDate) > new Date();
+      const finalResult = {
+        ...result,
+        isPreview: !isPaid
+      };
+      
+      setLetter(finalResult);
+      
+      // Increment usage in backend
+      await incrementUsage();
       
       // Save to history
-      if (result) {
+      if (finalResult) {
         const newEntry = {
           id: Date.now().toString(),
           date: new Date().toLocaleDateString('fr-FR'),
           position: details.targetPosition || 'Candidature',
           company: details.companyName || 'Spontanée',
-          content: result.text
+          content: finalResult.text
         };
         const updatedHistory = [newEntry, ...history].slice(0, 5); // Keep last 5
         setHistory(updatedHistory);
@@ -143,12 +152,14 @@ export default function App() {
   const PLANS = [
     {
       id: 'gratuit',
-      name: 'Découverte',
+      name: 'Gratuit',
       price: '0€',
       limit: 1,
-      description: 'Découvrez la puissance de Plume',
-      features: ['1 lettre offerte', 'Analyse de profil', 'Export texte brut'],
-      cta: 'Essayer gratuitement'
+      description: 'Essaie gratuitement — aucune carte requise',
+      features: ['1 lettre offerte', 'Analyse CV incluse', 'Ton personnalisé'],
+      color: 'stone-100',
+      textColor: 'stone-900',
+      cta: 'Commencer'
     },
     {
       id: 'semaine',
@@ -156,9 +167,11 @@ export default function App() {
       price: '9,90€',
       limit: 9999,
       priceId: import.meta.env.VITE_STRIPE_PRICE_WEEK || 'price_1T7dc5GyyK4nIHPgt30Hgcrr',
-      description: 'Idéal pour une recherche active',
-      features: ['Lettres illimitées (7j)', 'Analyse CV incluse', 'Export PDF + Word', 'Support prioritaire'],
-      cta: 'Choisir ce pack'
+      description: 'Accès immédiat après paiement',
+      features: ['Lettres illimitées (7j)', 'Analyse CV incluse', 'Export PDF + Word', 'Aucun abonnement'],
+      color: 'stone-100',
+      textColor: 'stone-900',
+      cta: 'Choisir'
     },
     {
       id: 'mensuel',
@@ -166,10 +179,12 @@ export default function App() {
       price: '14,90€',
       limit: 9999,
       priceId: import.meta.env.VITE_STRIPE_PRICE_MONTH || 'price_1T7dbeGyyK4nIHPgf8HSXE5X',
-      description: 'Le choix des carrières ambitieuses',
-      features: ['Lettres illimitées (30j)', 'Analyse CV incluse', 'Export PDF + Word', 'Badge POPULAIRE', 'Support prioritaire'],
+      description: 'Accès immédiat après paiement',
+      features: ['Lettres illimitées (30j)', 'Analyse CV incluse', 'Export PDF + Word', 'Badge POPULAIRE', 'Aucun abonnement'],
       popular: true,
-      cta: 'Accès Illimité'
+      color: 'stone-900',
+      textColor: 'white',
+      cta: 'Choisir'
     }
   ];
 
@@ -188,63 +203,54 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col">
-      {/* Header */}
-      <header className="px-8 py-16 flex items-center justify-between max-w-[1800px] mx-auto w-full z-10">
+    <div className="min-h-screen flex flex-col grain-bg selection:bg-stone-900 selection:text-white">
+      {/* Navigation Rail */}
+      <nav className="fixed left-0 top-0 bottom-0 w-20 border-r border-stone-200 bg-white/50 backdrop-blur-xl z-50 hidden lg:flex flex-col items-center py-12 justify-between">
         <div 
-          className="flex items-center gap-6 cursor-pointer group"
-          onClick={() => { setView('landing'); window.scrollTo(0, 0); }}
+          className="w-12 h-12 bg-stone-900 rounded-2xl flex items-center justify-center cursor-pointer hover:rotate-12 transition-transform shadow-xl shadow-stone-900/20"
+          onClick={() => setView('landing')}
         >
-          <div className="relative">
-            <Logo className="w-14 h-14 text-ink relative transform group-hover:rotate-12 transition-all duration-1000" />
-          </div>
-          <div className="flex flex-col">
-            <h1 className="text-4xl font-serif font-medium tracking-tight text-ink leading-none">Plume</h1>
-            <span className="text-[9px] uppercase tracking-[0.5em] text-muted font-bold mt-2">Kor Group Edition</span>
-          </div>
+          <PenTool className="text-white w-5 h-5" />
         </div>
         
-        <nav className="flex items-center gap-16">
-          <div className="hidden md:flex items-center gap-12">
-            <button 
-              onClick={() => { setView('landing'); window.scrollTo(0, 0); }}
-              className={cn(
-                "text-[10px] font-bold uppercase tracking-[0.3em] transition-all duration-500 hover:text-ink",
-                view === 'landing' ? "text-ink" : "text-muted"
-              )}
-            >
-              Héritage
-            </button>
-            <button 
-              onClick={() => { setView('pricing'); window.scrollTo(0, 0); }}
-              className={cn(
-                "text-[10px] font-bold uppercase tracking-[0.3em] transition-all duration-500 hover:text-ink",
-                view === 'pricing' ? "text-ink" : "text-muted"
-              )}
-            >
-              Collections
-            </button>
-            <button 
-              onClick={() => { setView('contact'); window.scrollTo(0, 0); }}
-              className={cn(
-                "text-[10px] font-bold uppercase tracking-[0.3em] transition-all duration-500 hover:text-ink",
-                view === 'contact' ? "text-ink" : "text-muted"
-              )}
-            >
-              Conciergerie
-            </button>
-          </div>
-          
+        <div className="flex flex-col gap-8">
           <button 
-            onClick={handleStart}
-            className="px-10 py-4 bg-ink text-white text-[10px] font-bold uppercase tracking-[0.4em] hover:bg-ink/90 transition-all shadow-2xl active:scale-95"
+            onClick={() => setView('landing')}
+            className={cn("p-3 rounded-xl transition-all", view === 'landing' ? "bg-stone-100 text-stone-900" : "text-stone-400 hover:text-stone-900")}
           >
-            Commencer
+            <Sparkles className="w-5 h-5" />
           </button>
-        </nav>
+          <button 
+            onClick={() => setView('wizard')}
+            className={cn("p-3 rounded-xl transition-all", view === 'wizard' ? "bg-stone-100 text-stone-900" : "text-stone-400 hover:text-stone-900")}
+          >
+            <FileText className="w-5 h-5" />
+          </button>
+          <button 
+            onClick={() => setView('pricing')}
+            className={cn("p-3 rounded-xl transition-all", view === 'pricing' ? "bg-stone-100 text-stone-900" : "text-stone-400 hover:text-stone-900")}
+          >
+            <CreditCard className="w-5 h-5" />
+          </button>
+        </div>
+
+        <div className="text-[10px] font-bold uppercase tracking-[0.3em] vertical-text text-stone-300">
+          Plume AI — Kor Group
+        </div>
+      </nav>
+
+      {/* Header Mobile */}
+      <header className="lg:hidden px-6 py-6 flex items-center justify-between bg-white/80 backdrop-blur-xl border-b border-stone-100 sticky top-0 z-40">
+        <div className="flex items-center gap-3" onClick={() => setView('landing')}>
+          <div className="w-8 h-8 bg-stone-900 rounded-lg flex items-center justify-center">
+            <PenTool className="text-white w-4 h-4" />
+          </div>
+          <h1 className="text-lg font-display font-bold tracking-tight text-stone-900">Plume</h1>
+        </div>
+        <button onClick={() => setView('pricing')} className="text-xs font-bold uppercase tracking-widest text-stone-500">Tarifs</button>
       </header>
 
-      <main className="flex-1 px-6">
+      <main className={cn("flex-1 lg:pl-20 transition-all duration-500", view === 'landing' ? "bg-bg" : "bg-white")}>
         <AnimatePresence mode="wait">
           {view === 'landing' && (
             <motion.div
@@ -252,155 +258,162 @@ export default function App() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="grain-bg"
+              className="min-h-screen flex flex-col"
             >
               {/* Hero Section */}
-              <section className="max-w-[1800px] mx-auto py-24 md:py-40 flex flex-col md:flex-row items-center gap-24">
-                <div className="w-full md:w-[55%] space-y-12 stagger-fade-in relative">
-                  <div className="absolute -left-12 top-0 vertical-text text-[10px] uppercase tracking-[0.5em] text-muted hidden xl:block">
-                    Est. 2026 — Paris / Kor Group
-                  </div>
-                  <div className="space-y-8">
-                    <div className="inline-flex items-center gap-3 text-muted text-[10px] font-semibold uppercase tracking-[0.3em]">
-                      <span className="w-8 h-[1px] bg-muted/30"></span>
-                      L'excellence rédactionnelle
-                    </div>
-                    <h2 className="text-7xl md:text-[110px] font-serif font-light text-ink leading-[0.9] tracking-tight">
+              <section className="relative h-[90vh] flex items-center px-6 md:px-20 overflow-hidden">
+                <div className="max-w-5xl z-10 space-y-12">
+                  <div className="space-y-6">
+                    <motion.div
+                      initial={{ opacity: 0, y: 20 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      className="inline-flex items-center gap-3 px-4 py-1.5 bg-stone-100 rounded-full text-stone-500 text-[10px] font-bold uppercase tracking-[0.2em]"
+                    >
+                      <Sparkles className="w-3 h-3" />
+                      L'excellence à portée de plume
+                    </motion.div>
+                    <h2 className="text-7xl md:text-[10rem] font-display font-bold text-stone-900 leading-[0.85] tracking-tighter">
                       L'art de la<br />
-                      <span className="italic">conviction.</span>
+                      <span className="italic text-stone-300 animate-text-reveal">conviction.</span>
                     </h2>
-                    <p className="text-xl md:text-2xl text-muted max-w-xl leading-relaxed font-serif italic font-light">
-                      Plume ne rédige pas de simples lettres. Nous sculptons votre héritage professionnel pour captiver les esprits les plus exigeants.
+                    <p className="text-xl md:text-2xl text-stone-500 max-w-2xl leading-relaxed font-light">
+                      Plume rédige des lettres de motivation si authentiques qu'elles semblent avoir été écrites par vous-même, après des jours de réflexion.
                     </p>
                   </div>
 
-                  <div className="flex flex-col sm:flex-row items-center gap-8 pt-8">
+                  <div className="flex flex-col sm:flex-row items-start gap-6">
                     <button
                       onClick={handleStart}
-                      className="w-full sm:w-auto px-12 py-6 bg-ink text-white rounded-none font-medium text-xs uppercase tracking-[0.3em] hover:bg-ink/90 hover:-translate-y-1 transition-all duration-500 shadow-2xl flex items-center justify-center gap-4 group"
+                      className="px-12 py-6 bg-stone-900 text-white rounded-none font-bold text-sm uppercase tracking-[0.3em] hover:bg-stone-800 transition-all shadow-2xl shadow-stone-900/20 active:scale-95 flex items-center gap-4 group"
                     >
-                      Commencer l'expérience
-                      <ArrowLeft className="w-4 h-4 rotate-180 group-hover:translate-x-1 transition-transform" />
+                      Commencer
+                      <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
                     </button>
-                    <button 
-                      onClick={() => setView('pricing')}
-                      className="w-full sm:w-auto px-12 py-6 bg-transparent text-ink border border-ink/20 rounded-none font-medium text-xs uppercase tracking-[0.3em] hover:bg-ink/5 transition-all duration-500"
-                    >
-                      La Collection
-                    </button>
-                  </div>
-                </div>
-
-                <div className="w-full md:w-[45%] relative animate-fade-in-up" style={{ animationDelay: '0.4s' }}>
-                  <div className="aspect-[3/4] bg-accent-light overflow-hidden shadow-2xl relative group oval-mask">
-                    <img 
-                      src="https://images.unsplash.com/photo-1434030216411-0b793f4b4173?auto=format&fit=crop&q=80&w=1200" 
-                      alt="Writing desk" 
-                      className="w-full h-full object-cover grayscale opacity-90 group-hover:scale-105 transition-transform duration-[2000ms]"
-                      referrerPolicy="no-referrer"
-                    />
-                    <div className="absolute inset-0 bg-ink/5 mix-blend-multiply" />
-                  </div>
-                  <div className="absolute -bottom-12 -left-12 p-10 bg-white shadow-2xl max-w-xs hidden lg:block">
-                    <p className="font-serif italic text-ink text-xl leading-relaxed">"La simplicité est la sophistication suprême."</p>
-                    <p className="text-[10px] uppercase tracking-widest text-muted mt-4">— Kor Group Philosophy</p>
-                  </div>
-                </div>
-              </section>
-
-              {/* Social Proof Band */}
-              <section className="w-screen relative left-1/2 right-1/2 -ml-[50vw] -mr-[50vw] border-y border-ink/5 py-12 overflow-hidden bg-white">
-                <div className="flex items-center justify-center gap-16 md:gap-32 text-ink/40 font-sans text-[10px] font-semibold uppercase tracking-[0.4em] whitespace-nowrap">
-                  <span>+2 400 Héritages créés</span>
-                  <span className="w-1 h-1 bg-ink/20 rounded-full"></span>
-                  <span>94% de réussite</span>
-                  <span className="w-1 h-1 bg-ink/20 rounded-full"></span>
-                  <span>Excellence certifiée</span>
-                </div>
-              </section>
-
-              {/* Features Section */}
-              <section className="py-40 max-w-[1800px] mx-auto">
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-0 border border-ink/5">
-                  <div className="p-16 flex flex-col items-start space-y-8 group border-r border-ink/5">
-                    <span className="text-[10px] font-bold text-muted uppercase tracking-[0.4em]">01 / Précision</span>
-                    <h3 className="text-4xl font-serif italic font-light text-ink">Haute Couture</h3>
-                    <p className="text-muted leading-relaxed font-serif text-lg italic font-light">
-                      Chaque mot est sélectionné avec une intention pure, créant une harmonie parfaite entre votre passé et votre futur.
-                    </p>
-                  </div>
-                  <div className="p-16 flex flex-col items-start space-y-8 group border-r border-ink/5">
-                    <span className="text-[10px] font-bold text-muted uppercase tracking-[0.4em]">02 / Impact</span>
-                    <h3 className="text-4xl font-serif italic font-light text-ink">Chirurgical</h3>
-                    <p className="text-muted leading-relaxed font-serif text-lg italic font-light">
-                      Nous identifions les leviers psychologiques qui déclenchent l'intérêt immédiat des décideurs.
-                    </p>
-                  </div>
-                  <div className="p-16 flex flex-col items-start space-y-8 group">
-                    <span className="text-[10px] font-bold text-muted uppercase tracking-[0.4em]">03 / Temps</span>
-                    <h3 className="text-4xl font-serif italic font-light text-ink">Instantané</h3>
-                    <p className="text-muted leading-relaxed font-serif text-lg italic font-light">
-                      L'excellence n'attend pas. Obtenez un résultat de classe mondiale en quelques secondes seulement.
-                    </p>
-                  </div>
-                </div>
-              </section>
-
-              {/* Pricing Section */}
-              <section className="max-w-6xl mx-auto py-40 space-y-24">
-                <div className="text-center space-y-6">
-                  <h2 className="text-6xl font-serif font-light text-ink">Investissez dans votre <span className="italic">prestige.</span></h2>
-                  <p className="text-muted text-[11px] uppercase tracking-[0.4em] max-w-2xl mx-auto">Accès exclusif, sans compromis.</p>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-0 border border-ink/5">
-                  {PLANS.map((plan) => (
-                    <div 
-                      key={plan.id}
-                      className={cn(
-                        "p-16 flex flex-col space-y-12 relative transition-all duration-700 border-r border-ink/5 last:border-r-0",
-                        plan.popular 
-                          ? "bg-ink text-white" 
-                          : "bg-white hover:bg-bg"
-                      )}
-                    >
-                      <div className="space-y-4">
-                        <h3 className="text-3xl font-serif italic font-light">
-                          {plan.name}
-                        </h3>
-                        <p className={cn("text-[10px] uppercase tracking-[0.3em]", plan.popular ? "text-white/50" : "text-muted")}>
-                          {plan.description}
-                        </p>
-                      </div>
-                      <div className="text-6xl font-serif font-light">
-                        {plan.price}
-                      </div>
-                      {plan.popular && (
-                        <div className="absolute top-8 right-8 text-[9px] font-bold uppercase tracking-[0.3em] opacity-40">
-                          Signature
-                        </div>
-                      )}
-                      <ul className="space-y-6 flex-1">
-                        {plan.features.map((feature, i) => (
-                          <li key={i} className="flex items-center gap-4 text-[11px] uppercase tracking-widest font-medium">
-                            <div className={cn("w-1.5 h-1.5 rounded-full", plan.popular ? "bg-white/20" : "bg-ink/10")} />
-                            {feature}
-                          </li>
-                        ))}
-                      </ul>
-                      <button 
-                        onClick={() => plan.id === 'gratuit' ? handleStart() : handleUpgrade(plan.priceId!, plan.limit)}
-                        className={cn(
-                          "w-full py-6 rounded-none font-medium text-[10px] uppercase tracking-[0.3em] transition-all duration-500",
-                          plan.popular 
-                            ? "bg-white text-ink hover:bg-white/90" 
-                            : "bg-ink text-white hover:bg-ink/90"
-                        )}
-                      >
-                        {plan.cta}
-                      </button>
+                    <div className="flex flex-col justify-center h-full pt-2">
+                      <p className="text-[10px] text-stone-400 font-bold uppercase tracking-widest">
+                        Aperçu gratuit • Sans engagement
+                      </p>
                     </div>
-                  ))}
+                  </div>
+                </div>
+
+                {/* Decorative Elements */}
+                <div className="absolute right-0 top-0 bottom-0 w-1/3 bg-stone-100/50 hidden lg:block -skew-x-12 translate-x-1/2" />
+                <div className="absolute right-20 top-1/2 -translate-y-1/2 w-96 h-96 bg-stone-200/30 rounded-full blur-3xl" />
+              </section>
+
+              {/* Stats Section */}
+              <section className="py-32 px-6 md:px-20 border-t border-stone-100 bg-white">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-20 max-w-7xl mx-auto">
+                  <div className="space-y-4">
+                    <div className="text-6xl font-display font-bold text-stone-900">98%</div>
+                    <p className="text-stone-500 text-sm uppercase tracking-widest font-bold">Taux de succès aux entretiens</p>
+                  </div>
+                  <div className="space-y-4">
+                    <div className="text-6xl font-display font-bold text-stone-900">2min</div>
+                    <p className="text-stone-500 text-sm uppercase tracking-widest font-bold">Temps moyen de rédaction</p>
+                  </div>
+                  <div className="space-y-4">
+                    <div className="text-6xl font-display font-bold text-stone-900">10k+</div>
+                    <p className="text-stone-500 text-sm uppercase tracking-widest font-bold">Lettres générées ce mois</p>
+                  </div>
+                </div>
+              </section>
+
+              {/* History Section */}
+              {history.length > 0 && (
+                <section className="py-32 px-6 md:px-20 bg-stone-50">
+                  <div className="max-w-4xl mx-auto space-y-12">
+                    <div className="flex items-end justify-between">
+                      <div className="space-y-2">
+                        <h3 className="text-3xl font-display font-bold text-stone-900">Vos archives</h3>
+                        <p className="text-stone-500">Retrouvez vos dernières créations.</p>
+                      </div>
+                      <History className="w-8 h-8 text-stone-200" />
+                    </div>
+                    <div className="grid gap-4">
+                      {history.map((item) => (
+                        <button
+                          key={item.id}
+                          onClick={() => {
+                            setLetter({ text: item.content, isPreview: false });
+                            setView('preview');
+                          }}
+                          className="flex items-center justify-between p-8 bg-white border border-stone-100 hover:border-stone-900 transition-all group text-left"
+                        >
+                          <div className="space-y-1">
+                            <div className="text-xs font-bold text-stone-400 uppercase tracking-widest">{item.company}</div>
+                            <div className="text-xl font-bold text-stone-900">{item.position}</div>
+                          </div>
+                          <div className="flex items-center gap-6">
+                            <span className="text-xs font-bold text-stone-300 uppercase tracking-widest">{item.date}</span>
+                            <ChevronRight className="w-5 h-5 text-stone-200 group-hover:text-stone-900 transition-colors" />
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </section>
+              )}
+
+              {/* How it works */}
+              <section className="py-32 px-6 md:px-20 bg-white">
+                <div className="max-w-7xl mx-auto space-y-24">
+                  <div className="text-center space-y-4">
+                    <h3 className="text-5xl font-display font-bold text-stone-900">Le processus Plume</h3>
+                    <p className="text-stone-500 text-lg">Trois étapes simples pour décrocher votre prochain entretien.</p>
+                  </div>
+                  
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-20">
+                    <div className="space-y-8">
+                      <div className="text-8xl font-display font-bold text-stone-100">01</div>
+                      <div className="space-y-4">
+                        <h4 className="text-2xl font-bold text-stone-900">Analyse de profil</h4>
+                        <p className="text-stone-500 leading-relaxed">Notre IA analyse votre CV pour extraire vos forces, vos réalisations et votre personnalité unique.</p>
+                      </div>
+                    </div>
+                    <div className="space-y-8">
+                      <div className="text-8xl font-display font-bold text-stone-100">02</div>
+                      <div className="space-y-4">
+                        <h4 className="text-2xl font-bold text-stone-900">Ciblage stratégique</h4>
+                        <p className="text-stone-500 leading-relaxed">Indiquez le poste visé. Nous adaptons chaque mot aux attentes spécifiques du recruteur et du secteur.</p>
+                      </div>
+                    </div>
+                    <div className="space-y-8">
+                      <div className="text-8xl font-display font-bold text-stone-100">03</div>
+                      <div className="space-y-4">
+                        <h4 className="text-2xl font-bold text-stone-900">Rédaction d'élite</h4>
+                        <p className="text-stone-500 leading-relaxed">Obtenez une lettre d'exception en 30 secondes, prête à être exportée en PDF ou Word haute définition.</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              {/* Features Grid */}
+              <section className="py-32 px-6 md:px-20 border-t border-stone-100">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-7xl mx-auto">
+                  <div className="p-10 bg-white border border-stone-100 shadow-sm space-y-6 hover:shadow-xl transition-all">
+                    <div className="w-12 h-12 bg-stone-50 flex items-center justify-center">
+                      <Sparkles className="text-stone-900 w-6 h-6" />
+                    </div>
+                    <h3 className="text-xl font-bold text-stone-900">Indétectable</h3>
+                    <p className="text-stone-500 text-sm leading-relaxed">Nos algorithmes évitent les clichés de l'IA pour un rendu 100% naturel et humain.</p>
+                  </div>
+                  <div className="p-10 bg-white border border-stone-100 shadow-sm space-y-6 hover:shadow-xl transition-all">
+                    <div className="w-12 h-12 bg-stone-50 flex items-center justify-center">
+                      <CreditCard className="text-stone-900 w-6 h-6" />
+                    </div>
+                    <h3 className="text-xl font-bold text-stone-900">Test gratuit</h3>
+                    <p className="text-stone-500 text-sm leading-relaxed">Générez un aperçu de votre lettre gratuitement pour tester la puissance de notre plume.</p>
+                  </div>
+                  <div className="p-10 bg-white border border-stone-100 shadow-sm space-y-6 hover:shadow-xl transition-all">
+                    <div className="w-12 h-12 bg-stone-50 flex items-center justify-center">
+                      <History className="text-stone-900 w-6 h-6" />
+                    </div>
+                    <h3 className="text-xl font-bold text-stone-900">Rapide</h3>
+                    <p className="text-stone-500 text-sm leading-relaxed">Générez une lettre complète et personnalisée en moins de 2 minutes chrono.</p>
+                  </div>
                 </div>
               </section>
             </motion.div>
@@ -412,50 +425,49 @@ export default function App() {
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="max-w-6xl mx-auto py-24 space-y-16"
+              className="max-w-6xl mx-auto py-20 space-y-12"
             >
               <div className="text-center space-y-4">
-                <h2 className="text-5xl font-display font-bold text-ink">Tarifs simples et transparents</h2>
-                <p className="text-muted text-lg uppercase tracking-widest text-sm">Choisissez le pack qui correspond à vos besoins</p>
+                <h2 className="text-5xl font-display font-bold text-stone-900">Tarifs simples et transparents</h2>
+                <p className="text-stone-500 text-lg max-w-2xl mx-auto">
+                  C'est peut-être les 10€ les plus rentables de votre carrière. Le prix d'un café pour obtenir le job qui va changer votre vie et sécuriser votre futur CDI.
+                </p>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-10">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
                 {PLANS.map((plan) => (
                   <div 
                     key={plan.id}
                     className={cn(
-                      "p-10 rounded-lg border flex flex-col space-y-10 relative overflow-hidden transition-all",
-                      plan.popular 
-                        ? "bg-ink border-ink text-white shadow-2xl scale-105 z-10" 
-                        : "bg-surface border-ink/5 shadow-sm hover:border-accent/40"
+                      "p-8 rounded-3xl border flex flex-col space-y-8 relative overflow-hidden transition-all hover:shadow-xl",
+                      plan.popular ? "bg-stone-900 border-stone-800 shadow-2xl shadow-stone-900/20" : "bg-white border-stone-200 shadow-sm"
                     )}
                   >
                     {plan.popular && (
-                      <div className="absolute top-6 right-6 bg-accent text-white px-4 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest">
+                      <div className="absolute top-4 right-4 bg-stone-800 text-stone-300 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest">
                         Populaire
                       </div>
                     )}
-                    <div className="space-y-3">
-                      <h3 className={cn("text-2xl font-display font-bold", plan.popular ? "text-white" : "text-ink")}>
+                    <div className="space-y-2">
+                      <h3 className={cn("text-2xl font-bold", plan.popular ? "text-white" : "text-stone-900")}>
                         {plan.name}
                       </h3>
-                      <p className={cn("text-xs uppercase tracking-widest", plan.popular ? "text-white/60" : "text-muted")}>
+                      <p className={plan.popular ? "text-stone-400" : "text-stone-500"}>
                         {plan.description}
                       </p>
                     </div>
-                    <div className={cn("text-5xl font-bold", plan.popular ? "text-white" : "text-ink")}>
+                    <div className={cn("text-4xl font-display font-bold", plan.popular ? "text-white" : "text-stone-900")}>
                       {plan.price}
                     </div>
-                    
-                    <ul className="space-y-5 flex-1">
+                    {plan.popular && (
+                      <div className="bg-stone-800 text-stone-300 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest inline-block w-fit">
+                        POPULAIRE
+                      </div>
+                    )}
+                    <ul className="space-y-4 flex-1">
                       {plan.features.map((feature, i) => (
-                        <li key={i} className={cn("flex items-center gap-4 text-sm", plan.popular ? "text-white/80" : "text-ink/80")}>
-                          <div className={cn(
-                            "w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0",
-                            plan.popular ? "bg-white/10 text-white" : "bg-bg text-ink"
-                          )}>
-                            <Check className="w-3 h-3" />
-                          </div>
+                        <li key={i} className={cn("flex items-center gap-3", plan.popular ? "text-stone-300" : "text-stone-600")}>
+                          <CheckCircle2 className={cn("w-5 h-5", plan.popular ? "text-stone-400" : "text-green-500")} />
                           {feature}
                         </li>
                       ))}
@@ -463,8 +475,8 @@ export default function App() {
                     <button 
                       onClick={() => handleUpgrade(plan.priceId!, plan.limit)}
                       className={cn(
-                        "w-full py-5 rounded-lg font-bold transition-all uppercase tracking-widest text-xs",
-                        plan.popular ? "bg-accent text-white hover:bg-[#b05532]" : "bg-ink text-white hover:bg-ink/90"
+                        "w-full py-4 rounded-xl font-bold transition-all shadow-lg",
+                        plan.popular ? "bg-white text-stone-900 hover:bg-stone-100" : "bg-stone-900 text-white hover:bg-stone-800"
                       )}
                     >
                       Choisir ce pack
@@ -473,9 +485,8 @@ export default function App() {
                 ))}
               </div>
               
-              <div className="text-center pt-12 border-t border-ink/5">
-                <p className="text-ink font-bold uppercase tracking-widest text-xs">Aucun abonnement — accès immédiat après paiement</p>
-                <p className="text-muted text-[10px] uppercase tracking-widest mt-2">Paiement sécurisé par Stripe.</p>
+              <div className="text-center pt-8">
+                <p className="text-stone-400 text-sm italic">Générez un aperçu gratuitement pour tester notre service.</p>
               </div>
             </motion.div>
           )}
@@ -498,30 +509,24 @@ export default function App() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="py-20"
+              className="py-12"
             >
               {isGenerating ? (
-                <div className="max-w-2xl mx-auto text-center space-y-10 py-32">
+                <div className="max-w-2xl mx-auto text-center space-y-8 py-20">
                   <div className="relative inline-block">
-                    <div className="w-32 h-32 border border-ink/5 border-t-accent rounded-full animate-spin" />
-                    <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-20 h-20 bg-surface rounded-full flex items-center justify-center shadow-lg">
-                      <PenTool className="text-accent w-8 h-8" />
-                    </div>
+                    <div className="w-24 h-24 border-4 border-stone-100 border-t-stone-900 rounded-full animate-spin" />
+                    <PenTool className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-stone-900 w-8 h-8" />
                   </div>
-                  <div className="space-y-4">
-                    <h3 className="text-4xl font-display font-bold text-ink">Plume rédige votre futur...</h3>
-                    <p className="text-muted uppercase tracking-[0.3em] text-xs animate-pulse">Analyse de votre profil & Adaptation sur mesure</p>
+                  <div className="space-y-2">
+                    <h3 className="text-2xl font-display font-bold text-stone-900">Plume rédige votre futur...</h3>
+                    <p className="text-stone-500 animate-pulse">Analyse de votre profil et adaptation au secteur {lastRequest?.details.sector}...</p>
                   </div>
                 </div>
               ) : (
-                letter && <LetterPreview content={letter.text} isPreview={letter.isPreview} onRegenerate={handleRegenerate} isGenerating={isGenerating} />
+                letter && <LetterPreview content={letter.text} isPreview={letter.isPreview} onRegenerate={handleRegenerate} isGenerating={isGenerating} onShowPricing={() => setView('pricing')} />
               )}
             </motion.div>
           )}
-
-          {view === 'privacy' && <PrivacyPolicy key="privacy" />}
-          {view === 'terms' && <TermsOfService key="terms" />}
-          {view === 'contact' && <ContactChat key="contact" />}
         </AnimatePresence>
       </main>
 
@@ -534,63 +539,65 @@ export default function App() {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setShowPricingModal(false)}
-              className="absolute inset-0 bg-ink/60 backdrop-blur-sm" 
+              className="absolute inset-0 bg-stone-900/60 backdrop-blur-sm" 
             />
             <motion.div
               initial={{ opacity: 0, scale: 0.9, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.9, y: 20 }}
-              className="relative bg-surface w-full max-w-4xl rounded-xl p-8 md:p-12 shadow-2xl space-y-12 overflow-y-auto max-h-[90vh]"
+              className="relative bg-white w-full max-w-4xl rounded-3xl p-8 shadow-2xl space-y-8 overflow-y-auto max-h-[90vh]"
             >
               <button 
                 onClick={() => setShowPricingModal(false)}
-                className="absolute top-6 right-6 p-2 text-muted hover:text-ink transition-all"
+                className="absolute top-4 right-4 p-2 text-stone-400 hover:text-stone-900 transition-all"
               >
                 <X className="w-6 h-6" />
               </button>
 
               <div className="text-center space-y-4">
-                <h3 className="text-4xl font-display font-bold text-ink">Refonte de votre carrière</h3>
-                <p className="text-muted max-w-lg mx-auto">Choisissez le plan qui vous correspond pour décrocher votre prochain entretien avec une lettre de motivation percutante.</p>
+                <h3 className="text-4xl font-display font-bold text-stone-900">Refonte de votre carrière</h3>
+                <p className="text-stone-500 max-w-lg mx-auto">
+                  C'est probablement les 10€ les plus rentables de votre vie : le prix d'un déjeuner pour décrocher le CDI de vos rêves.
+                </p>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 {PLANS.map((plan) => (
                   <div 
                     key={plan.id} 
                     className={cn(
-                      "relative p-8 rounded-lg border transition-all flex flex-col h-full",
+                      "relative p-8 rounded-3xl border transition-all flex flex-col h-full",
                       plan.popular 
-                        ? "bg-ink text-white border-ink shadow-2xl scale-105 z-10" 
-                        : "bg-surface text-ink border-ink/5 hover:border-accent/40"
+                        ? "bg-stone-900 text-white border-stone-900 shadow-xl scale-105 z-10" 
+                        : "bg-white text-stone-900 border-stone-100 hover:border-stone-200"
                     )}
                   >
                     {plan.popular && (
-                      <div className="absolute -top-4 left-1/2 -translate-x-1/2 bg-accent text-white text-[10px] font-bold px-4 py-1 rounded-full uppercase tracking-widest">
+                      <div className="absolute -top-4 left-1/2 -translate-x-1/2 bg-stone-900 text-white text-[10px] font-bold px-4 py-1 rounded-full uppercase tracking-widest border border-white/20">
                         POPULAIRE
                       </div>
                     )}
                     
-                    <div className="mb-10">
-                      <h4 className="text-xl font-display font-bold mb-2">{plan.name}</h4>
+                    <div className="mb-8">
+                      <h4 className="text-xl font-bold mb-2">{plan.name}</h4>
                       <div className="flex items-baseline gap-1">
                         <span className="text-3xl font-bold">{plan.price}</span>
                       </div>
-                      <p className={cn("text-xs mt-4 uppercase tracking-widest", plan.popular ? "text-white/60" : "text-muted")}>
+                      <p className={cn("text-sm mt-4", plan.popular ? "text-stone-400" : "text-stone-500")}>
                         {plan.description}
                       </p>
                     </div>
 
-                    <ul className="space-y-4 mb-10 flex-grow">
+                    <ul className="space-y-4 mb-8 flex-grow">
                       {plan.features.map((feature, i) => (
                         <li key={i} className="flex items-center gap-3 text-sm">
                           <div className={cn(
                             "w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0",
-                            plan.popular ? "bg-white/10 text-white" : "bg-bg text-ink"
+                            plan.popular ? "bg-white/10 text-white" : "bg-stone-100 text-stone-900"
                           )}>
                             <Check className="w-3 h-3" />
                           </div>
-                          <span className={plan.popular ? "text-white/80" : "text-ink/80"}>{feature}</span>
+                          {feature}
                         </li>
                       ))}
                     </ul>
@@ -605,10 +612,10 @@ export default function App() {
                         }
                       }}
                       className={cn(
-                        "w-full py-4 rounded-lg font-bold transition-all uppercase tracking-widest text-xs",
+                        "w-full py-4 rounded-xl font-bold transition-all",
                         plan.popular 
-                          ? "bg-accent text-white hover:bg-[#b05532]" 
-                          : "bg-ink text-white hover:bg-ink/90"
+                          ? "bg-white text-stone-900 hover:bg-stone-100" 
+                          : "bg-stone-900 text-white hover:bg-stone-800"
                       )}
                     >
                       {plan.cta}
@@ -617,9 +624,9 @@ export default function App() {
                 ))}
               </div>
               
-              <div className="text-center space-y-2 pt-4 border-t border-ink/5">
-                <p className="text-xs font-bold text-ink uppercase tracking-widest">Aucun abonnement — accès immédiat après paiement</p>
-                <p className="text-[10px] text-muted uppercase tracking-widest">Paiement sécurisé par Stripe.</p>
+              <div className="text-center space-y-2">
+                <p className="text-sm font-medium text-stone-900">Aucun abonnement — accès immédiat après paiement</p>
+                <p className="text-xs text-stone-400">Paiement sécurisé par Stripe.</p>
               </div>
             </motion.div>
           </div>
@@ -627,83 +634,17 @@ export default function App() {
       </AnimatePresence>
 
       {/* Footer */}
-      <footer className="px-8 py-32 bg-ink text-white/30 mt-40">
-        <div className="max-w-[1800px] mx-auto grid grid-cols-1 md:grid-cols-2 items-start gap-24">
-          <div className="space-y-12">
-            <div className="flex items-center gap-4">
-              <Logo className="w-12 h-12 text-white/80" />
-              <h1 className="text-2xl font-serif font-medium tracking-tight text-white">Plume</h1>
-            </div>
-            <p className="text-xs max-w-xs leading-relaxed uppercase tracking-widest font-light">Le service de rédaction d'élite pour les candidats qui visent l'excellence absolue.</p>
-            <div className="space-y-4 pt-8 border-t border-white/5">
-              <p className="text-[9px] uppercase tracking-[0.3em]">© 2026 Plume — Kor Group Edition</p>
-              <div className="flex items-center gap-3">
-                <span className="text-[9px] uppercase tracking-[0.3em] opacity-30">Artisanat numérique par</span>
-                <span className="text-[9px] uppercase tracking-[0.3em] font-bold text-white/50">Kor Group</span>
-              </div>
-            </div>
-          </div>
-          <div className="flex flex-wrap gap-x-16 gap-y-8 justify-start md:justify-end">
-            <button 
-              onClick={() => { setView('privacy'); window.scrollTo(0, 0); }}
-              className="hover:text-white text-[10px] transition-all duration-300 uppercase tracking-[0.3em]"
-            >
-              Confidentialité
-            </button>
-            <button 
-              onClick={() => { setView('terms'); window.scrollTo(0, 0); }}
-              className="hover:text-white text-[10px] transition-all duration-300 uppercase tracking-[0.3em]"
-            >
-              Conditions
-            </button>
-            <button 
-              onClick={() => { setView('contact'); window.scrollTo(0, 0); }}
-              className="hover:text-white text-[10px] transition-all duration-300 uppercase tracking-[0.3em]"
-            >
-              Conciergerie
-            </button>
+      <footer className="px-6 py-12 border-t border-stone-100 mt-20">
+        <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
+          <p className="text-stone-400 text-sm">© 2026 Plume AI. Tous droits réservés.</p>
+          <div className="flex gap-8">
+            <a href="#" className="text-stone-400 hover:text-stone-900 text-sm transition-all">Confidentialité</a>
+            <a href="#" className="text-stone-400 hover:text-stone-900 text-sm transition-all">Conditions</a>
+            <a href="#" className="text-stone-400 hover:text-stone-900 text-sm transition-all">Contact</a>
           </div>
         </div>
       </footer>
     </div>
-  );
-}
-
-function Logo({ className }: { className?: string }) {
-  return (
-    <svg 
-      viewBox="0 0 100 100" 
-      fill="none" 
-      xmlns="http://www.w3.org/2000/svg"
-      className={className}
-    >
-      <path 
-        d="M30 70C30 70 35 45 50 30C65 15 80 20 80 20C80 20 75 35 60 50C45 65 30 70 30 70Z" 
-        stroke="currentColor" 
-        strokeWidth="2" 
-        strokeLinecap="round" 
-        strokeLinejoin="round"
-      />
-      <path 
-        d="M30 70L20 80" 
-        stroke="currentColor" 
-        strokeWidth="2" 
-        strokeLinecap="round"
-      />
-      <path 
-        d="M45 45L40 50" 
-        stroke="currentColor" 
-        strokeWidth="1" 
-        strokeLinecap="round"
-      />
-      <path 
-        d="M55 35L50 40" 
-        stroke="currentColor" 
-        strokeWidth="1" 
-        strokeLinecap="round"
-      />
-      <circle cx="30" cy="70" r="2" fill="currentColor" />
-    </svg>
   );
 }
 

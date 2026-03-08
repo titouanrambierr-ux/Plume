@@ -274,6 +274,14 @@ Réponds uniquement avec le texte de la lettre, sans aucun commentaire avant ou 
     }
   });
 
+  // API Route: Increment Usage (called after frontend generation)
+  app.post("/api/increment-usage", (req, res) => {
+    const ip = req.ip || "anonymous";
+    const usage = usageStore[ip] || { used: 0, limit: 1 };
+    usageStore[ip] = { ...usage, used: usage.used + 1 };
+    res.json({ success: true, count: usageStore[ip].used });
+  });
+
   // Vite middleware for development
   if (process.env.NODE_ENV !== "production") {
     const vite = await createViteServer({

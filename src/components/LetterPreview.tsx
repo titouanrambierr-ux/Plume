@@ -12,9 +12,10 @@ interface LetterPreviewProps {
   isPreview?: boolean;
   onRegenerate: (refinement?: string) => void;
   isGenerating: boolean;
+  onShowPricing?: () => void;
 }
 
-export default function LetterPreview({ content, isPreview, onRegenerate, isGenerating }: LetterPreviewProps) {
+export default function LetterPreview({ content, isPreview, onRegenerate, isGenerating, onShowPricing }: LetterPreviewProps) {
   const [copied, setCopied] = useState(false);
   const [showExportMenu, setShowExportMenu] = useState(false);
   const [refinement, setRefinement] = useState('');
@@ -85,35 +86,35 @@ export default function LetterPreview({ content, isPreview, onRegenerate, isGene
       animate={{ opacity: 1, y: 0 }}
       className="max-w-5xl mx-auto space-y-12 pb-20"
     >
-      {/* Action Bar */}
-      <div className="flex flex-col md:flex-row items-center justify-between gap-6 bg-white p-6 border border-ink/5 shadow-xl rounded-none">
-        <div className="flex items-center gap-6">
-          <div className="w-12 h-12 bg-bg flex items-center justify-center border border-ink/5">
-            <FileText className="w-5 h-5 text-ink" />
+        {/* Action Bar */}
+        <div className="flex flex-col md:flex-row items-center justify-between gap-6 bg-white p-6 border border-ink/5 shadow-xl rounded-none">
+          <div className="flex items-center gap-6">
+            <div className="w-12 h-12 bg-bg flex items-center justify-center border border-ink/5">
+              <FileText className="w-5 h-5 text-ink" />
+            </div>
+            <div>
+              <h3 className="font-serif italic text-xl text-ink">Votre Héritage</h3>
+              <p className="text-[9px] uppercase tracking-[0.3em] text-muted font-bold">Prêt pour l'excellence</p>
+            </div>
           </div>
-          <div>
-            <h3 className="font-serif italic text-xl text-ink">Votre Héritage</h3>
-            <p className="text-[9px] uppercase tracking-[0.3em] text-muted font-bold">Prêt pour l'excellence</p>
-          </div>
-        </div>
 
-        <div className="flex flex-wrap items-center justify-center gap-3">
-          {!isPreview && (
-            <>
-              <div className="relative">
-                <button
-                  onClick={() => setShowRefine(!showRefine)}
-                  disabled={isGenerating}
-                  className={cn(
-                    "px-6 py-3 rounded-none transition-all flex items-center gap-3 border text-[10px] font-bold uppercase tracking-[0.2em]",
-                    showRefine ? "bg-ink border-ink text-white" : "text-muted border-ink/10 hover:text-ink hover:bg-bg"
-                  )}
-                >
-                  <Sparkles className={cn("w-3 h-3", isGenerating && "animate-pulse")} />
-                  Affiner
-                </button>
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            {!isPreview && (
+              <>
+                <div className="relative">
+                  <button
+                    onClick={() => setShowRefine(!showRefine)}
+                    disabled={isGenerating}
+                    className={cn(
+                      "px-8 py-4 rounded-none transition-all flex items-center gap-3 border text-[10px] font-bold uppercase tracking-[0.3em] shadow-lg",
+                      showRefine ? "bg-ink border-ink text-white" : "bg-white text-ink border-ink/10 hover:bg-bg"
+                    )}
+                  >
+                    <Sparkles className={cn("w-3 h-3", isGenerating && "animate-pulse")} />
+                    Perfectionner la lettre
+                  </button>
 
-                <AnimatePresence>
+                  <AnimatePresence>
                   {showRefine && (
                     <motion.div
                       initial={{ opacity: 0, scale: 0.98, y: 10 }}
@@ -246,50 +247,66 @@ export default function LetterPreview({ content, isPreview, onRegenerate, isGene
       {/* Letter Preview */}
       <div 
         ref={printRef}
-        className="bg-white p-16 md:p-24 border border-ink/5 shadow-2xl min-h-[1100px] w-full max-w-[850px] mx-auto relative overflow-hidden flex flex-col rounded-none print:shadow-none print:border-none print:p-0"
+        className="bg-white p-16 md:p-32 border border-ink/5 shadow-[0_80px_100px_-30px_rgba(0,0,0,0.12)] min-h-[1150px] w-full max-w-[900px] mx-auto relative overflow-hidden flex flex-col rounded-none print:shadow-none print:border-none print:p-0"
       >
         {/* Paper texture */}
-        <div className="absolute inset-0 opacity-[0.02] pointer-events-none bg-[url('https://www.transparenttextures.com/patterns/natural-paper.png')] print:hidden" />
+        <div className="absolute inset-0 opacity-[0.03] pointer-events-none bg-[url('https://www.transparenttextures.com/patterns/natural-paper.png')] print:hidden" />
         
         <div className={cn(
           "relative z-10 flex-1 flex flex-col",
           isPreview && "select-none"
         )}>
           {/* Letter Header */}
-          <div className="mb-20 pb-12 border-b border-ink/5 flex justify-between items-start">
-            <div className="space-y-4">
-              <h2 className="text-3xl font-serif italic text-ink">Plume</h2>
-              <div className="text-[9px] uppercase tracking-[0.3em] text-muted font-bold space-y-1">
-                <p>Kor Group Edition</p>
-                <p>Excellence Certifiée</p>
+          <div className="mb-24 pb-16 border-b border-ink/10 flex justify-between items-start">
+            <div className="space-y-6">
+              <div className="space-y-1">
+                <h2 className="text-4xl font-serif italic text-ink tracking-tighter">Plume</h2>
+                <div className="text-[10px] uppercase tracking-[0.5em] text-muted font-bold">Édition d'Excellence</div>
+              </div>
+              <div className="text-[9px] uppercase tracking-[0.3em] text-muted font-bold space-y-1.5 opacity-70">
+                <p>Kor Group — Paris</p>
+                <p>Certificat n° 882-01</p>
               </div>
             </div>
-            <div className="text-right space-y-1">
-              <p className="text-[10px] uppercase tracking-[0.4em] text-ink font-bold">Date</p>
-              <p className="font-serif italic text-lg text-muted">
+            <div className="text-right space-y-2">
+              <p className="text-[11px] uppercase tracking-[0.5em] text-ink font-bold opacity-40">Fait à Paris, le</p>
+              <p className="font-serif italic text-2xl text-ink">
                 {new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}
               </p>
             </div>
           </div>
 
           {/* Letter Body */}
-          <div className="flex-1 markdown-body font-serif text-[19px] leading-[1.7] text-ink/90 print:text-black">
+          <div className={cn(
+            "flex-1 markdown-body print:text-black",
+            isPreview && "max-h-[650px] overflow-hidden"
+          )}>
             <ReactMarkdown>{content}</ReactMarkdown>
             
             {isPreview && (
-              <div className="absolute inset-x-0 bottom-0 h-3/4 bg-gradient-to-t from-white via-white/95 to-transparent flex flex-col items-center justify-end pb-24 gap-10">
-                <div className="text-center space-y-6 px-12">
-                  <h4 className="text-4xl font-serif italic text-ink">Découvrez votre potentiel</h4>
-                  <p className="text-muted text-[11px] uppercase tracking-[0.3em] font-bold max-w-sm mx-auto leading-relaxed">
-                    Votre héritage est prêt. Accédez à la version complète et exportez votre réussite.
+              <div className="absolute inset-x-0 bottom-0 h-full bg-gradient-to-t from-white via-white/80 to-transparent backdrop-blur-[4px] flex flex-col items-center justify-end pb-24 gap-12 z-20">
+                <div className="text-center space-y-6 px-12 max-w-xl">
+                  <div className="inline-flex items-center gap-3 px-4 py-1.5 bg-ink text-white rounded-none text-[9px] font-bold uppercase tracking-[0.3em]">
+                    <Sparkles className="w-3 h-3" />
+                    Potentiel Détecté
+                  </div>
+                  <h4 className="text-5xl font-serif italic text-ink leading-tight">Votre futur CDI commence ici.</h4>
+                  <p className="text-muted text-[11px] uppercase tracking-[0.3em] font-bold leading-relaxed">
+                    C'est peut-être les 10€ les plus rentables de votre carrière. Le prix d'un café pour obtenir le job qui va changer votre vie.
                   </p>
                 </div>
                 <button 
-                  onClick={() => window.location.href = '#pricing'}
-                  className="px-12 py-5 bg-ink text-white rounded-none font-bold shadow-2xl hover:scale-105 transition-all flex items-center gap-4 uppercase tracking-[0.4em] text-[10px]"
+                  onClick={() => {
+                    if (onShowPricing) {
+                      onShowPricing();
+                    } else {
+                      window.location.href = '#pricing';
+                    }
+                  }}
+                  className="px-16 py-6 bg-ink text-white rounded-none font-bold shadow-2xl hover:scale-105 active:scale-95 transition-all flex items-center gap-6 uppercase tracking-[0.4em] text-[11px] group"
                 >
-                  Voir les tarifs
-                  <ChevronRight className="w-3 h-3" />
+                  Débloquer la version complète
+                  <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
                 </button>
               </div>
             )}

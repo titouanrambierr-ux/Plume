@@ -40,6 +40,15 @@ export async function verifyPayment(sessionId: string): Promise<{ success: boole
   return response.json();
 }
 
+export async function incrementUsage(): Promise<{ success: boolean; count: number }> {
+  const response = await fetch("/api/increment-usage", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+  });
+  if (!response.ok) throw new Error("Failed to increment usage");
+  return response.json();
+}
+
 export async function generateCoverLetter(request: CoverLetterRequest & { planExpiryDate?: string | null }): Promise<{ text: string; isPreview: boolean }> {
   const response = await fetch("/api/generate-letter", {
     method: "POST",
