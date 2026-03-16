@@ -13,7 +13,7 @@ export default function PrivacyPolicy() {
           <Shield className="text-ink w-10 h-10" />
         </div>
         <h2 className="text-6xl font-serif font-light text-ink italic">Confidentialité</h2>
-        <p className="text-muted uppercase tracking-[0.4em] text-[10px] font-semibold">Kor Group / Plume Edition — Dernière mise à jour : Mars 2026</p>
+        <p className="text-muted uppercase tracking-[0.4em] text-[10px] font-semibold">Plume Edition — Dernière mise à jour : Mars 2026</p>
       </div>
 
       <div className="space-y-16 text-ink/80 leading-relaxed font-serif">

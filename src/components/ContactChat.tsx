@@ -42,7 +42,7 @@ export default function ContactChat() {
       const chat = ai.chats.create({
         model: model,
         config: {
-          systemInstruction: `Tu es l'assistant de Plume, un service d'élite de rédaction de lettres de motivation par Kor Group. 
+          systemInstruction: `Tu es l'assistant de Plume, un service d'élite de rédaction de lettres de motivation. 
           Ton ton est extrêmement humain, chaleureux, professionnel et encourageant. 
           Tu ne dois pas ressembler à un robot. Utilise des expressions naturelles, montre de l'empathie pour les candidats stressés.
           Tes missions : 
@@ -76,7 +76,7 @@ export default function ContactChat() {
           <MessageSquare className="text-ink w-10 h-10" />
         </div>
         <h2 className="text-6xl font-serif font-light text-ink italic">La Conciergerie</h2>
-        <p className="text-muted uppercase tracking-[0.5em] text-[10px] font-bold">Service d'accompagnement Kor Group Edition</p>
+        <p className="text-muted uppercase tracking-[0.5em] text-[10px] font-bold">Service d'accompagnement Plume Edition</p>
       </div>
 
       <div className="flex-1 bg-white border border-ink/5 rounded-none shadow-[0_40px_100px_-20px_rgba(0,0,0,0.1)] flex flex-col overflow-hidden">
@@ -136,7 +136,7 @@ export default function ContactChat() {
           <div className="mt-10 flex items-center justify-between opacity-30">
             <div className="h-[1px] flex-1 bg-ink/20" />
             <p className="px-8 text-[8px] uppercase tracking-[0.6em] font-bold">
-              Kor Group Excellence
+              Plume Excellence
             </p>
             <div className="h-[1px] flex-1 bg-ink/20" />
           </div>

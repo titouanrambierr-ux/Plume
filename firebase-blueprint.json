@@ -1,0 +1,50 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile and subscription status",
+      "type": "object",
+      "properties": {
+        "fullName": { "type": "string" },
+        "email": { "type": "string" },
+        "phone": { "type": "string" },
+        "address": { "type": "string" },
+        "education": { "type": "string" },
+        "experience": { "type": "string" },
+        "skills": { "type": "string" },
+        "technicalSkills": { "type": "string" },
+        "projects": { "type": "string" },
+        "personality": { "type": "string" },
+        "cvBase64": { "type": "string" },
+        "isUnlimited": { "type": "boolean" },
+        "usageCount": { "type": "integer" },
+        "role": { "type": "string", "enum": ["user", "admin"] }
+      },
+      "required": ["email"]
+    },
+    "CoverLetter": {
+      "title": "Cover Letter",
+      "description": "Generated cover letter",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "date": { "type": "string", "format": "date-time" },
+        "position": { "type": "string" },
+        "company": { "type": "string" },
+        "content": { "type": "string" },
+        "sector": { "type": "string" }
+      },
+      "required": ["userId", "content"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profile data"
+    },
+    "/users/{userId}/history/{letterId}": {
+      "schema": "CoverLetter",
+      "description": "User's generated cover letters"
+    }
+  }
+}

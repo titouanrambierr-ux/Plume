@@ -23,6 +23,7 @@ export interface UserProfile {
 }
 
 export interface ApplicationDetails {
+  id?: string;
   type: 'specific' | 'global';
   sector: Sector;
   targetPosition?: string;
@@ -36,4 +37,9 @@ export interface CoverLetterRequest {
   profile: UserProfile;
   details: ApplicationDetails;
   refinement?: string;
+}
+
+export interface BatchCoverLetterRequest {
+  profile: UserProfile;
+  applications: ApplicationDetails[];
 }

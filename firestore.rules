@@ -1,0 +1,105 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Document ID: {userId}
+    // Fields:
+    //   - fullName: string (optional)
+    //   - email: string (required)
+    //   - phone: string (optional)
+    //   - address: string (optional)
+    //   - education: string (optional)
+    //   - experience: string (optional)
+    //   - skills: string (optional)
+    //   - technicalSkills: string (optional)
+    //   - projects: string (optional)
+    //   - personality: string (optional)
+    //   - cvBase64: string (optional)
+    //   - isUnlimited: boolean (optional)
+    //   - usageCount: int (optional)
+    //   - role: string (optional, enum: ['user', 'admin'])
+    //
+    // Collection: users/{userId}/history
+    // Document ID: {letterId}
+    // Fields:
+    //   - userId: string (required)
+    //   - date: string (required)
+    //   - position: string (required)
+    //   - company: string (required)
+    //   - content: string (required)
+    //   - sector: string (optional)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        (
+          (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+           get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin') ||
+          (request.auth.token.email == "titouan.rambierr@gmail.com" && request.auth.token.email_verified == true)
+        );
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['email']) &&
+             data.email is string &&
+             (!('role' in data) || data.role in ['user', 'admin']) &&
+             (!('isUnlimited' in data) || data.isUnlimited is bool) &&
+             (!('usageCount' in data) || data.usageCount is int);
+    }
+
+    function isValidLetter(data) {
+      return data.keys().hasAll(['userId', 'content', 'date', 'position', 'company']) &&
+             data.userId == request.auth.uid &&
+             data.content is string && data.content.size() < 10000 &&
+             data.position is string && data.position.size() < 200 &&
+             data.company is string && data.company.size() < 200;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      
+      allow create: if isAuthenticated() && 
+                      isValidUser(request.resource.data) && 
+                      (isOwner(userId) && (!('role' in request.resource.data) || request.resource.data.role == 'user') || isAdmin());
+      
+      allow update: if isAuthenticated() && 
+                      isValidUser(request.resource.data) && 
+                      (
+                        (isOwner(userId) && 
+                         request.resource.data.role == resource.data.role && 
+                         request.resource.data.isUnlimited == resource.data.isUnlimited
+                        ) || 
+                        isAdmin()
+                      );
+
+      match /history/{letterId} {
+        allow read: if isOwner(userId) || isAdmin();
+        allow create: if isOwner(userId) && isValidLetter(request.resource.data);
+        allow update: if false; // History is immutable
+        allow delete: if isOwner(userId);
+      }
+    }
+  }
+}

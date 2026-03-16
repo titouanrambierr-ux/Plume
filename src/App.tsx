@@ -1,140 +1,186 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Sparkles, FileText, PenTool, History, ArrowLeft, CreditCard, CheckCircle2, X, Check, ChevronRight, Menu, LayoutDashboard, Zap, ShieldCheck, Award } from 'lucide-react';
+import { 
+  Sparkles, 
+  FileText, 
+  PenTool, 
+  History, 
+  ArrowLeft, 
+  CreditCard, 
+  CheckCircle2, 
+  X, 
+  Check, 
+  ChevronRight, 
+  Menu, 
+  LayoutDashboard, 
+  Zap, 
+  ShieldCheck, 
+  Award,
+  LogIn,
+  LogOut,
+  User as UserIcon,
+  Trash2
+} from 'lucide-react';
 import StepWizard from './components/StepWizard';
 import LetterPreview from './components/LetterPreview';
+import Onboarding from './components/Onboarding';
 import { UserProfile, ApplicationDetails, CoverLetterRequest } from './types';
 import { createCheckoutSession, getUsage, verifyPayment, incrementUsage } from './services/claude';
-import { generateCoverLetter } from './services/gemini';
+import { generateCoverLetter, generateBatchCoverLetters } from './services/gemini';
 import { cn } from './lib/utils';
+import { 
+  auth, 
+  db, 
+  signInWithGoogle, 
+  logout, 
+  handleFirestoreError, 
+  OperationType 
+} from './firebase';
+import { 
+  doc, 
+  getDoc, 
+  setDoc, 
+  updateDoc, 
+  collection, 
+  onSnapshot, 
+  query, 
+  orderBy, 
+  limit,
+  addDoc,
+  deleteDoc,
+  Timestamp
+} from 'firebase/firestore';
+import { onAuthStateChanged, User } from 'firebase/auth';
 
 export default function App() {
-  const [view, setView] = useState<'landing' | 'wizard' | 'preview' | 'pricing'>('landing');
+  const [view, setView] = useState<'landing' | 'onboarding' | 'wizard' | 'preview' | 'pricing'>('landing');
+  const [user, setUser] = useState<User | null>(null);
+  const [userProfile, setUserProfile] = useState<any | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
   const [isGenerating, setIsGenerating] = useState(false);
   const [letter, setLetter] = useState<{ text: string; isPreview: boolean } | null>(null);
-  const [lastRequest, setLastRequest] = useState<CoverLetterRequest | null>(null);
+  const [batchLetters, setBatchLetters] = useState<{ id: string; text: string }[]>([]);
+  const [selectedBatchIndex, setSelectedBatchIndex] = useState(0);
+  const [lastRequest, setLastRequest] = useState<{ profile: UserProfile; details: ApplicationDetails } | null>(null);
   const [usage, setUsage] = useState<{ count: number; limit: number; expiresAt?: number } | null>(null);
   const [showPricingModal, setShowPricingModal] = useState(false);
   const [history, setHistory] = useState<{ id: string; date: string; position: string; company: string; content: string }[]>([]);
+  const [onboardingProfile, setOnboardingProfile] = useState<UserProfile | null>(null);
+  const [loginError, setLoginError] = useState<string | null>(null);
 
+  // Auth Listener
   useEffect(() => {
-    // Load history from localStorage
-    const savedHistory = localStorage.getItem('plume_history');
-    if (savedHistory) {
+    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
       try {
-        setHistory(JSON.parse(savedHistory));
-      } catch (e) {
-        console.error("Failed to parse history", e);
-      }
-    }
-
-    const fetchUsage = async () => {
-      try {
-        const data = await getUsage();
-        setUsage(data);
-      } catch (err) {
-        console.error(err);
-      }
-    };
-    fetchUsage();
-
-    // Check for payment status in URL
-    const urlParams = new URLSearchParams(window.location.search);
-    const sessionId = urlParams.get('session_id');
-    const paymentStatus = urlParams.get('payment');
-
-    if (paymentStatus === 'success' && sessionId) {
-      const verify = async () => {
-        try {
-          const result = await verifyPayment(sessionId);
-          if (result.success) {
-            // Set plan expiry in localStorage as requested
-            const days = result.planId === 'week' ? 7 : 30;
-            const expiryDate = new Date();
-            expiryDate.setDate(expiryDate.getDate() + days);
-            localStorage.setItem('plume_plan_expiry', expiryDate.toISOString());
-            
-            alert(`Paiement réussi ! Votre accès illimité est activé jusqu'au ${expiryDate.toLocaleDateString('fr-FR')}.`);
-            
-            // Refresh usage
-            const data = await getUsage();
-            setUsage(data);
-            // Clean URL
-            window.history.replaceState({}, '', window.location.pathname);
+        setUser(firebaseUser);
+        if (firebaseUser) {
+          const userRef = doc(db, 'users', firebaseUser.uid);
+          const userSnap = await getDoc(userRef);
+          
+          if (!userSnap.exists()) {
+            const initialProfile = {
+              email: firebaseUser.email,
+              fullName: firebaseUser.displayName || '',
+              role: 'user',
+              isUnlimited: firebaseUser.email === 'titouan.rambierr@gmail.com',
+              usageCount: 0,
+              createdAt: Timestamp.now()
+            };
+            await setDoc(userRef, initialProfile);
+            setUserProfile(initialProfile);
+          } else {
+            setUserProfile(userSnap.data());
           }
-        } catch (err) {
-          console.error("Verification error:", err);
+
+          // Listen to history
+          const historyRef = collection(db, 'users', firebaseUser.uid, 'history');
+          const q = query(historyRef, orderBy('date', 'desc'), limit(10));
+          onSnapshot(q, (snapshot) => {
+            setHistory(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as any)));
+          }, (err) => {
+            console.error("History listener error:", err);
+          });
+        } else {
+          setUserProfile(null);
+          setHistory([]);
         }
-      };
-      verify();
-    } else if (paymentStatus === 'success') {
-      alert("Paiement réussi !");
-    }
+      } catch (err) {
+        console.error("Auth state change error:", err);
+      } finally {
+        setAuthLoading(false);
+      }
+    });
+    return () => unsubscribe();
   }, []);
 
+  const isUnlimited = userProfile?.isUnlimited || user?.email === 'titouan.rambierr@gmail.com';
+
   const handleStart = () => {
-    const expiry = localStorage.getItem('plume_plan_expiry');
-    const isPaid = expiry && new Date(expiry) > new Date();
+    if (!user) {
+      handleLogin();
+      return;
+    }
     
-    if (!isPaid && usage && usage.count >= 1) {
+    if (!isUnlimited && (userProfile?.usageCount || 0) >= 1) {
       setShowPricingModal(true);
     } else {
-      setView('wizard');
+      setView('onboarding');
     }
   };
 
-  const handleComplete = async (profile: UserProfile, details: ApplicationDetails) => {
+  const handleOnboardingComplete = (profile: UserProfile) => {
+    setOnboardingProfile(profile);
+    setView('wizard');
+  };
+
+  const handleComplete = async (profile: UserProfile, applications: ApplicationDetails[]) => {
+    if (!user) {
+      handleLogin();
+      return;
+    }
+
     setIsGenerating(true);
     setView('preview');
-    
-    const planExpiryDate = localStorage.getItem('plume_plan_expiry');
-    const request: CoverLetterRequest & { planExpiryDate?: string | null } = { 
-      profile, 
-      details,
-      planExpiryDate 
-    };
-    setLastRequest(request);
-    
+
     try {
-      const result = await generateCoverLetter(request);
+      let results: { id: string; text: string }[] = [];
+      if (applications.length > 1) {
+        results = await generateBatchCoverLetters({ profile, applications });
+        setBatchLetters(results);
+        setSelectedBatchIndex(0);
+        setLetter({ text: results[0].text, isPreview: !isUnlimited });
+        setLastRequest({ profile, details: applications[0] });
+      } else {
+        const details = applications[0];
+        const result = await generateCoverLetter({ profile, details });
+        setLetter({ ...result, isPreview: !isUnlimited });
+        setLastRequest({ profile, details });
+        results = [{ id: '1', text: result.text }];
+      }
       
-      // Force preview mode for free users
-      const isPaid = planExpiryDate && new Date(planExpiryDate) > new Date();
-      const finalResult = {
-        ...result,
-        isPreview: !isPaid
-      };
-      
-      setLetter(finalResult);
-      
-      // Increment usage in backend
-      await incrementUsage();
-      
-      // Save to history
-      if (finalResult) {
-        const newEntry = {
-          id: Date.now().toString(),
-          date: new Date().toLocaleDateString('fr-FR'),
-          position: details.targetPosition || 'Candidature',
-          company: details.companyName || 'Spontanée',
-          content: finalResult.text
-        };
-        const updatedHistory = [newEntry, ...history].slice(0, 5); // Keep last 5
-        setHistory(updatedHistory);
-        localStorage.setItem('plume_history', JSON.stringify(updatedHistory));
+      // Update profile in Firestore
+      const userRef = doc(db, 'users', user.uid);
+      await updateDoc(userRef, {
+        ...profile,
+        usageCount: (userProfile?.usageCount || 0) + applications.length
+      });
+
+      // Save to history in Firestore
+      const historyRef = collection(db, 'users', user.uid, 'history');
+      for (let i = 0; i < applications.length; i++) {
+        await addDoc(historyRef, {
+          userId: user.uid,
+          date: new Date().toISOString(),
+          position: applications[i].targetPosition || 'Candidature',
+          company: applications[i].companyName || 'Spontanée',
+          content: results[i].text,
+          sector: applications[i].sector
+        });
       }
 
-      // Refresh usage after generation
-      const newUsage = await getUsage();
-      setUsage(newUsage);
     } catch (error: any) {
       console.error(error);
-      if (error.message.includes("Limit reached")) {
-        setShowPricingModal(true);
-        setView('landing');
-      } else {
-        setLetter({ text: error.message || "Erreur lors de la génération, réessaie.", isPreview: false });
-      }
+      setLetter({ text: error.message || "Erreur lors de la génération, réessaie.", isPreview: false });
     } finally {
       setIsGenerating(false);
     }
@@ -189,16 +235,57 @@ export default function App() {
   ];
 
   const handleRegenerate = async (refinement?: string) => {
-    if (!lastRequest) return;
+    if (!lastRequest || !user) return;
     setIsGenerating(true);
     try {
       const result = await generateCoverLetter({ ...lastRequest, refinement });
-      setLetter(result);
+      setLetter({ ...result, isPreview: !isUnlimited });
+      
+      // Save refinement to history too
+      const historyRef = collection(db, 'users', user.uid, 'history');
+      await addDoc(historyRef, {
+        userId: user.uid,
+        date: new Date().toISOString(),
+        position: lastRequest.details.targetPosition || 'Candidature',
+        company: lastRequest.details.companyName || 'Spontanée',
+        content: result.text,
+        sector: lastRequest.details.sector,
+        isRefinement: true
+      });
     } catch (error: any) {
       console.error(error);
       alert(error.message || "Erreur lors de la régénération.");
     } finally {
       setIsGenerating(false);
+    }
+  };
+
+  const handleLogin = async () => {
+    setLoginError(null);
+    try {
+      await signInWithGoogle();
+    } catch (err: any) {
+      console.error("Login error:", err);
+      if (err.code === 'auth/popup-blocked') {
+        setLoginError("Le popup de connexion a été bloqué par votre navigateur. Veuillez autoriser les popups pour ce site.");
+      } else {
+        setLoginError("Une erreur est survenue lors de la connexion. Veuillez réessayer.");
+      }
+    }
+  };
+
+  const handleDeleteHistory = async (e: React.MouseEvent, id: string) => {
+    e.stopPropagation();
+    if (!user) return;
+    
+    // In a real app, we'd use a custom modal. 
+    // For now, to comply with iframe restrictions, we'll perform the action directly 
+    // or we could add a "Confirm" state. Let's do it directly to be simple and avoid native dialogs.
+    try {
+      const docRef = doc(db, 'users', user.uid, 'history', id);
+      await deleteDoc(docRef);
+    } catch (err) {
+      handleFirestoreError(err, OperationType.DELETE, `users/${user.uid}/history/${id}`);
     }
   };
 
@@ -232,10 +319,27 @@ export default function App() {
           >
             <CreditCard className="w-5 h-5" />
           </button>
+          {user ? (
+            <button 
+              onClick={logout}
+              className="p-3 rounded-xl text-stone-400 hover:text-red-500 transition-all"
+              title="Déconnexion"
+            >
+              <LogOut className="w-5 h-5" />
+            </button>
+          ) : (
+            <button 
+              onClick={handleLogin}
+              className="p-3 rounded-xl text-stone-400 hover:text-stone-900 transition-all"
+              title="Connexion"
+            >
+              <LogIn className="w-5 h-5" />
+            </button>
+          )}
         </div>
 
         <div className="text-[10px] font-bold uppercase tracking-[0.3em] vertical-text text-stone-300">
-          Plume AI — Kor Group
+          Plume AI
         </div>
       </nav>
 
@@ -247,7 +351,21 @@ export default function App() {
           </div>
           <h1 className="text-lg font-display font-bold tracking-tight text-stone-900">Plume</h1>
         </div>
-        <button onClick={() => setView('pricing')} className="text-xs font-bold uppercase tracking-widest text-stone-500">Tarifs</button>
+        <div className="flex items-center gap-4">
+          {user && (
+            <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 bg-stone-100 rounded-full">
+              <div className="w-5 h-5 bg-stone-900 rounded-full flex items-center justify-center overflow-hidden">
+                {user.photoURL ? (
+                  <img src={user.photoURL} alt="" className="w-full h-full object-cover" />
+                ) : (
+                  <UserIcon className="text-white w-3 h-3" />
+                )}
+              </div>
+              <span className="text-[10px] font-bold text-stone-600 uppercase tracking-wider">{isUnlimited ? 'Illimité' : 'Gratuit'}</span>
+            </div>
+          )}
+          <button onClick={() => setView('pricing')} className="text-xs font-bold uppercase tracking-widest text-stone-500">Tarifs</button>
+        </div>
       </header>
 
       <main className={cn("flex-1 lg:pl-20 transition-all duration-500", view === 'landing' ? "bg-bg" : "bg-white")}>
@@ -333,23 +451,44 @@ export default function App() {
                     </div>
                     <div className="grid gap-4">
                       {history.map((item) => (
-                        <button
+                        <div
                           key={item.id}
                           onClick={() => {
+                            setBatchLetters([]);
+                            setLastRequest(null);
                             setLetter({ text: item.content, isPreview: false });
                             setView('preview');
                           }}
-                          className="flex items-center justify-between p-8 bg-white border border-stone-100 hover:border-stone-900 transition-all group text-left"
+                          role="button"
+                          tabIndex={0}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              setBatchLetters([]);
+                              setLastRequest(null);
+                              setLetter({ text: item.content, isPreview: false });
+                              setView('preview');
+                            }
+                          }}
+                          className="flex items-center justify-between p-8 bg-white border border-stone-100 hover:border-stone-900 transition-all group text-left cursor-pointer"
                         >
                           <div className="space-y-1">
                             <div className="text-xs font-bold text-stone-400 uppercase tracking-widest">{item.company}</div>
                             <div className="text-xl font-bold text-stone-900">{item.position}</div>
                           </div>
                           <div className="flex items-center gap-6">
-                            <span className="text-xs font-bold text-stone-300 uppercase tracking-widest">{item.date}</span>
+                            <span className="text-xs font-bold text-stone-300 uppercase tracking-widest">
+                              {new Date(item.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}
+                            </span>
+                            <button
+                              onClick={(e) => handleDeleteHistory(e, item.id)}
+                              className="p-2 text-stone-200 hover:text-red-500 hover:bg-red-50 transition-all rounded-lg relative z-10"
+                              title="Supprimer"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
                             <ChevronRight className="w-5 h-5 text-stone-200 group-hover:text-stone-900 transition-colors" />
                           </div>
-                        </button>
+                        </div>
                       ))}
                     </div>
                   </div>
@@ -491,6 +630,17 @@ export default function App() {
             </motion.div>
           )}
 
+          {view === 'onboarding' && (
+            <motion.div
+              key="onboarding"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+            >
+              <Onboarding onComplete={handleOnboardingComplete} />
+            </motion.div>
+          )}
+
           {view === 'wizard' && (
             <motion.div
               key="wizard"
@@ -499,7 +649,11 @@ export default function App() {
               exit={{ opacity: 0, scale: 0.95 }}
               className="py-12"
             >
-              <StepWizard onComplete={handleComplete} isGenerating={isGenerating} />
+              <StepWizard 
+                onComplete={handleComplete} 
+                isGenerating={isGenerating} 
+                initialProfile={onboardingProfile}
+              />
             </motion.div>
           )}
 
@@ -519,18 +673,74 @@ export default function App() {
                   </div>
                   <div className="space-y-2">
                     <h3 className="text-2xl font-display font-bold text-stone-900">Plume rédige votre futur...</h3>
-                    <p className="text-stone-500 animate-pulse">Analyse de votre profil et adaptation au secteur {lastRequest?.details.sector}...</p>
+                    <p className="text-stone-500 animate-pulse">Génération de vos lettres personnalisées...</p>
                   </div>
                 </div>
               ) : (
-                letter && <LetterPreview content={letter.text} isPreview={letter.isPreview} onRegenerate={handleRegenerate} isGenerating={isGenerating} onShowPricing={() => setView('pricing')} />
+                <div className="max-w-5xl mx-auto space-y-8">
+                  {batchLetters.length > 1 && (
+                    <div className="flex gap-4 overflow-x-auto pb-4 px-4 scrollbar-hide">
+                      {batchLetters.map((bl, i) => (
+                        <button
+                          key={bl.id}
+                          onClick={() => {
+                            setSelectedBatchIndex(i);
+                            setLetter({ text: bl.text, isPreview: letter?.isPreview || false });
+                          }}
+                          className={cn(
+                            "flex-shrink-0 px-6 py-3 rounded-2xl border text-xs font-bold uppercase tracking-widest transition-all",
+                            selectedBatchIndex === i ? "bg-stone-900 border-stone-900 text-white shadow-lg" : "bg-white border-stone-100 text-stone-400 hover:border-stone-900 hover:text-stone-900"
+                          )}
+                        >
+                          Lettre #{i + 1}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  {letter && (
+                    <LetterPreview 
+                      content={letter.text} 
+                      isPreview={letter.isPreview} 
+                      onRegenerate={handleRegenerate} 
+                      isGenerating={isGenerating} 
+                      onShowPricing={() => setView('pricing')} 
+                      profile={userProfile}
+                      onBack={() => setView('landing')}
+                      canRefine={!!lastRequest}
+                    />
+                  )}
+                </div>
               )}
             </motion.div>
           )}
         </AnimatePresence>
       </main>
 
-      {/* Pricing Modal */}
+      {/* Auth Error Toast */}
+      <AnimatePresence>
+        {loginError && (
+          <motion.div
+            initial={{ opacity: 0, y: 50 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 50 }}
+            className="fixed bottom-8 left-1/2 -translate-x-1/2 z-[100] bg-red-50 border border-red-200 p-4 shadow-2xl flex items-center gap-4 max-w-md"
+          >
+            <div className="w-10 h-10 bg-red-100 rounded-full flex items-center justify-center flex-shrink-0">
+              <X className="w-5 h-5 text-red-600" />
+            </div>
+            <div className="flex-1">
+              <p className="text-sm font-bold text-red-900">Erreur de connexion</p>
+              <p className="text-xs text-red-700">{loginError}</p>
+            </div>
+            <button 
+              onClick={() => setLoginError(null)}
+              className="p-2 hover:bg-red-100 rounded-lg transition-all"
+            >
+              <X className="w-4 h-4 text-red-400" />
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
       <AnimatePresence>
         {showPricingModal && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-6">

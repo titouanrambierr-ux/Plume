@@ -13,7 +13,7 @@ export default function TermsOfService() {
           <FileText className="text-ink w-10 h-10" />
         </div>
         <h2 className="text-6xl font-serif font-light text-ink italic">Conditions Générales</h2>
-        <p className="text-muted uppercase tracking-[0.4em] text-[10px] font-semibold">Kor Group / Plume Edition — Dernière mise à jour : Mars 2026</p>
+        <p className="text-muted uppercase tracking-[0.4em] text-[10px] font-semibold">Plume Edition — Dernière mise à jour : Mars 2026</p>
       </div>
 
       <div className="space-y-16 text-ink/80 leading-relaxed font-serif">
@@ -37,7 +37,7 @@ export default function TermsOfService() {
           <h3 className="text-3xl font-serif italic font-light text-ink">3. Propriété intellectuelle</h3>
           <p className="text-xl font-light italic">
             Les lettres générées par Plume sont la propriété de l'utilisateur. 
-            Cependant, les modèles, algorithmes et l'interface de Plume restent la propriété exclusive de Plume et de Kor Group.
+            Cependant, les modèles, algorithmes et l'interface de Plume restent la propriété exclusive de Plume.
           </p>
         </section>
 

@@ -17,36 +17,42 @@ import {
   Smile,
   Upload,
   Loader2,
-  CheckCircle2
+  CheckCircle2,
+  Plus,
+  Trash2,
+  Image as ImageIcon
 } from 'lucide-react';
 import { UserProfile, ApplicationDetails, Sector } from '../types';
 import { cn } from '../lib/utils';
-import { analyzeCV } from '../services/gemini';
+import { analyzeCV, extractJobFromImage } from '../services/gemini';
 
 interface StepWizardProps {
-  onComplete: (profile: UserProfile, details: ApplicationDetails) => void;
+  onComplete: (profile: UserProfile, details: ApplicationDetails[]) => void;
   isGenerating: boolean;
+  initialProfile?: UserProfile | null;
 }
 
 const SECTORS: { id: Sector; label: string; icon: React.ReactNode }[] = [
-  { id: 'informatique', label: 'Informatique & Tech', icon: <Briefcase className="w-4 h-4" /> },
-  { id: 'sante', label: 'Santé & Social', icon: <Briefcase className="w-4 h-4" /> },
-  { id: 'finance', label: 'Finance & Gestion', icon: <Briefcase className="w-4 h-4" /> },
-  { id: 'education', label: 'Éducation & Formation', icon: <GraduationCap className="w-4 h-4" /> },
-  { id: 'commerce', label: 'Commerce & Vente', icon: <Briefcase className="w-4 h-4" /> },
-  { id: 'artisanat', label: 'Artisanat & BTP', icon: <Briefcase className="w-4 h-4" /> },
-  { id: 'marketing', label: 'Marketing & Com', icon: <Sparkles className="w-4 h-4" /> },
-  { id: 'autre', label: 'Autre secteur', icon: <Target className="w-4 h-4" /> },
+  { id: 'informatique', label: 'Tech', icon: <Briefcase className="w-4 h-4" /> },
+  { id: 'sante', label: 'Santé', icon: <Briefcase className="w-4 h-4" /> },
+  { id: 'finance', label: 'Finance', icon: <Briefcase className="w-4 h-4" /> },
+  { id: 'education', label: 'Éducation', icon: <GraduationCap className="w-4 h-4" /> },
+  { id: 'commerce', label: 'Commerce', icon: <Briefcase className="w-4 h-4" /> },
+  { id: 'artisanat', label: 'Artisanat', icon: <Briefcase className="w-4 h-4" /> },
+  { id: 'marketing', label: 'Marketing', icon: <Sparkles className="w-4 h-4" /> },
+  { id: 'autre', label: 'Autre', icon: <Target className="w-4 h-4" /> },
 ];
 
-export default function StepWizard({ onComplete, isGenerating }: StepWizardProps) {
-  const [step, setStep] = useState(1);
+export default function StepWizard({ onComplete, isGenerating, initialProfile }: StepWizardProps) {
+  const [step, setStep] = useState(initialProfile ? 3 : 1);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [isExtracting, setIsExtracting] = useState(false);
   const [analysisStatus, setAnalysisStatus] = useState('');
-  const [analysisSuccess, setAnalysisSuccess] = useState(false);
+  const [analysisSuccess, setAnalysisSuccess] = useState(!!initialProfile);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const imageInputRef = useRef<HTMLInputElement>(null);
 
-  const [profile, setProfile] = useState<UserProfile>({
+  const [profile, setProfile] = useState<UserProfile>(initialProfile || {
     fullName: '',
     email: '',
     phone: '',
@@ -57,14 +63,66 @@ export default function StepWizard({ onComplete, isGenerating }: StepWizardProps
     personality: '',
   });
 
-  const [details, setDetails] = useState<ApplicationDetails>({
-    type: 'specific',
-    sector: 'informatique',
-    targetPosition: '',
-    companyName: '',
-    jobDescription: '',
-    reason: '',
-  });
+  const [applications, setApplications] = useState<ApplicationDetails[]>([
+    {
+      id: Math.random().toString(),
+      type: 'specific',
+      sector: 'informatique',
+      targetPosition: '',
+      companyName: '',
+      jobDescription: '',
+      reason: '',
+      tone: 'Professionnel',
+    }
+  ]);
+
+  const addApplication = () => {
+    setApplications([...applications, {
+      id: Math.random().toString(),
+      type: 'specific',
+      sector: 'informatique',
+      targetPosition: '',
+      companyName: '',
+      jobDescription: '',
+      reason: '',
+      tone: 'Professionnel',
+    }]);
+  };
+
+  const removeApplication = (id: string) => {
+    if (applications.length > 1) {
+      setApplications(applications.filter(a => a.id !== id));
+    }
+  };
+
+  const updateApplication = (id: string, updates: Partial<ApplicationDetails>) => {
+    setApplications(applications.map(a => a.id === id ? { ...a, ...updates } : a));
+  };
+
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>, appId: string) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setIsExtracting(true);
+    const reader = new FileReader();
+    reader.onload = async () => {
+      const base64 = (reader.result as string).split(',')[1];
+      try {
+        const data = await extractJobFromImage(base64);
+        updateApplication(appId, {
+          targetPosition: data.targetPosition || '',
+          companyName: data.companyName || '',
+          jobDescription: data.jobDescription || '',
+          sector: (data.sector as Sector) || 'autre'
+        });
+      } catch (err) {
+        console.error("Extraction failed:", err);
+      } finally {
+        setIsExtracting(false);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -143,7 +201,7 @@ export default function StepWizard({ onComplete, isGenerating }: StepWizardProps
     } else if (step < 4) {
       nextStep();
     } else {
-      onComplete(profile, details);
+      onComplete(profile, applications);
     }
   };
 
@@ -366,89 +424,132 @@ export default function StepWizard({ onComplete, isGenerating }: StepWizardProps
             initial={{ opacity: 0, x: 20 }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: -20 }}
-            className="space-y-6"
+            className="space-y-8"
           >
-            <div className="space-y-2">
-              <h2 className="text-2xl font-display font-bold text-stone-900">Le contexte</h2>
-              <p className="text-stone-500">Où postulez-vous et pourquoi ?</p>
+            <div className="flex items-center justify-between">
+              <div className="space-y-2">
+                <h2 className="text-2xl font-display font-bold text-stone-900">Les opportunités</h2>
+                <p className="text-stone-500">Ajoutez un ou plusieurs postes pour générer vos lettres.</p>
+              </div>
+              <button
+                type="button"
+                onClick={addApplication}
+                className="flex items-center gap-2 px-4 py-2 bg-stone-100 text-stone-900 rounded-xl text-xs font-bold uppercase tracking-widest hover:bg-stone-200 transition-all"
+              >
+                <Plus className="w-4 h-4" /> Ajouter un poste
+              </button>
             </div>
 
-            <div className="space-y-6">
-              <div className="flex p-1 bg-stone-100 rounded-xl w-fit">
-                <button
-                  type="button"
-                  onClick={() => setDetails({ ...details, type: 'specific' })}
-                  className={cn(
-                    "px-4 py-2 rounded-lg text-sm font-medium transition-all",
-                    details.type === 'specific' ? "bg-white shadow-sm text-stone-900" : "text-stone-500 hover:text-stone-700"
-                  )}
-                >
-                  Poste Spécifique
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setDetails({ ...details, type: 'global' })}
-                  className={cn(
-                    "px-4 py-2 rounded-lg text-sm font-medium transition-all",
-                    details.type === 'global' ? "bg-white shadow-sm text-stone-900" : "text-stone-500 hover:text-stone-700"
-                  )}
-                >
-                  Candidature Spontanée
-                </button>
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-xs font-semibold uppercase tracking-wider text-stone-400">Secteur d'activité</label>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-                  {SECTORS.map(s => (
+            <div className="space-y-12">
+              {applications.map((app, index) => (
+                <div key={app.id} className="p-8 border border-stone-100 rounded-3xl space-y-6 relative group/app">
+                  {applications.length > 1 && (
                     <button
-                      key={s.id}
                       type="button"
-                      onClick={() => setDetails({ ...details, sector: s.id })}
+                      onClick={() => removeApplication(app.id!)}
+                      className="absolute -top-3 -right-3 p-2 bg-white border border-stone-100 text-stone-400 hover:text-red-500 rounded-full shadow-sm opacity-0 group-hover/app:opacity-100 transition-all"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  )}
+                  
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-bold text-stone-300 uppercase tracking-[0.3em]">Poste #{index + 1}</span>
+                    <div className="relative">
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        id={`image-upload-${app.id}`}
+                        onChange={(e) => handleImageUpload(e, app.id!)}
+                      />
+                      <label
+                        htmlFor={`image-upload-${app.id}`}
+                        className="flex items-center gap-2 px-3 py-1.5 bg-stone-50 text-stone-500 rounded-lg text-[10px] font-bold uppercase tracking-widest cursor-pointer hover:bg-stone-900 hover:text-white transition-all"
+                      >
+                        {isExtracting ? <Loader2 className="w-3 h-3 animate-spin" /> : <ImageIcon className="w-3 h-3" />}
+                        Extraire d'un screen
+                      </label>
+                    </div>
+                  </div>
+
+                  <div className="flex p-1 bg-stone-100 rounded-xl w-fit">
+                    <button
+                      type="button"
+                      onClick={() => updateApplication(app.id!, { type: 'specific' })}
                       className={cn(
-                        "flex flex-col items-center justify-center p-3 rounded-xl border transition-all gap-2",
-                        details.sector === s.id 
-                          ? "bg-stone-900 border-stone-900 text-white shadow-lg" 
-                          : "bg-white border-stone-200 text-stone-600 hover:border-stone-400"
+                        "px-4 py-2 rounded-lg text-sm font-medium transition-all",
+                        app.type === 'specific' ? "bg-white shadow-sm text-stone-900" : "text-stone-500 hover:text-stone-700"
                       )}
                     >
-                      {s.icon}
-                      <span className="text-[10px] font-bold uppercase tracking-tight">{s.label}</span>
+                      Poste Spécifique
                     </button>
-                  ))}
-                </div>
-              </div>
+                    <button
+                      type="button"
+                      onClick={() => updateApplication(app.id!, { type: 'global' })}
+                      className={cn(
+                        "px-4 py-2 rounded-lg text-sm font-medium transition-all",
+                        app.type === 'global' ? "bg-white shadow-sm text-stone-900" : "text-stone-500 hover:text-stone-700"
+                      )}
+                    >
+                      Candidature Spontanée
+                    </button>
+                  </div>
 
-              {details.type === 'specific' && (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-1">
-                    <label className="text-xs font-semibold uppercase tracking-wider text-stone-400 flex items-center gap-2">
-                      <Target className="w-3 h-3" /> Poste Visé
-                    </label>
-                    <input
-                      required
-                      type="text"
-                      value={details.targetPosition}
-                      onChange={e => setDetails({ ...details, targetPosition: e.target.value })}
-                      className="w-full px-4 py-3 bg-white border border-stone-200 rounded-xl focus:ring-2 focus:ring-stone-900 focus:border-transparent outline-none transition-all"
-                      placeholder="Développeur Frontend Senior"
-                    />
+                    <label className="text-xs font-semibold uppercase tracking-wider text-stone-400">Secteur d'activité</label>
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+                      {SECTORS.map(s => (
+                        <button
+                          key={s.id}
+                          type="button"
+                          onClick={() => updateApplication(app.id!, { sector: s.id })}
+                          className={cn(
+                            "flex flex-col items-center justify-center p-3 rounded-xl border transition-all gap-2",
+                            app.sector === s.id 
+                              ? "bg-stone-900 border-stone-900 text-white shadow-lg" 
+                              : "bg-white border-stone-200 text-stone-600 hover:border-stone-400"
+                          )}
+                        >
+                          {s.icon}
+                          <span className="text-[10px] font-bold uppercase tracking-tight">{s.label}</span>
+                        </button>
+                      ))}
+                    </div>
                   </div>
-                  <div className="space-y-1">
-                    <label className="text-xs font-semibold uppercase tracking-wider text-stone-400 flex items-center gap-2">
-                      <Building2 className="w-3 h-3" /> Entreprise
-                    </label>
-                    <input
-                      required
-                      type="text"
-                      value={details.companyName}
-                      onChange={e => setDetails({ ...details, companyName: e.target.value })}
-                      className="w-full px-4 py-3 bg-white border border-stone-200 rounded-xl focus:ring-2 focus:ring-stone-900 focus:border-transparent outline-none transition-all"
-                      placeholder="Google, Startup X..."
-                    />
-                  </div>
+
+                  {app.type === 'specific' && (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="space-y-1">
+                        <label className="text-xs font-semibold uppercase tracking-wider text-stone-400 flex items-center gap-2">
+                          <Target className="w-3 h-3" /> Poste Visé
+                        </label>
+                        <input
+                          required
+                          type="text"
+                          value={app.targetPosition}
+                          onChange={e => updateApplication(app.id!, { targetPosition: e.target.value })}
+                          className="w-full px-4 py-3 bg-white border border-stone-200 rounded-xl focus:ring-2 focus:ring-stone-900 focus:border-transparent outline-none transition-all"
+                          placeholder="Développeur Frontend Senior"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-xs font-semibold uppercase tracking-wider text-stone-400 flex items-center gap-2">
+                          <Building2 className="w-3 h-3" /> Entreprise
+                        </label>
+                        <input
+                          required
+                          type="text"
+                          value={app.companyName}
+                          onChange={e => updateApplication(app.id!, { companyName: e.target.value })}
+                          className="w-full px-4 py-3 bg-white border border-stone-200 rounded-xl focus:ring-2 focus:ring-stone-900 focus:border-transparent outline-none transition-all"
+                          placeholder="Google, Startup X..."
+                        />
+                      </div>
+                    </div>
+                  )}
                 </div>
-              )}
+              ))}
             </div>
           </motion.div>
         );
@@ -459,60 +560,68 @@ export default function StepWizard({ onComplete, isGenerating }: StepWizardProps
             initial={{ opacity: 0, x: 20 }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: -20 }}
-            className="space-y-6"
+            className="space-y-8"
           >
             <div className="space-y-2">
               <h2 className="text-2xl font-display font-bold text-stone-900">Derniers détails</h2>
-              <p className="text-stone-500">Ajoutez du relief à votre candidature.</p>
+              <p className="text-stone-500">Personnalisez chaque lettre pour un impact maximal.</p>
             </div>
 
-            <div className="space-y-4">
-              <div className="space-y-1">
-                <label className="text-xs font-semibold uppercase tracking-wider text-stone-400 flex items-center gap-2">
-                  <FileText className="w-3 h-3" /> Pourquoi ce poste / cette entreprise ?
-                </label>
-                <textarea
-                  value={details.reason}
-                  onChange={e => setDetails({ ...details, reason: e.target.value })}
-                  className="w-full px-4 py-3 bg-white border border-stone-200 rounded-xl focus:ring-2 focus:ring-stone-900 focus:border-transparent outline-none transition-all min-h-[100px]"
-                  placeholder="J'admire votre culture d'innovation et votre engagement pour l'écologie..."
-                />
-              </div>
+            <div className="space-y-12">
+              {applications.map((app, index) => (
+                <div key={app.id} className="p-8 border border-stone-100 rounded-3xl space-y-6">
+                  <span className="text-[10px] font-bold text-stone-300 uppercase tracking-[0.3em]">Poste #{index + 1} : {app.targetPosition || 'Candidature'}</span>
+                  
+                  <div className="space-y-4">
+                    <div className="space-y-1">
+                      <label className="text-xs font-semibold uppercase tracking-wider text-stone-400 flex items-center gap-2">
+                        <FileText className="w-3 h-3" /> Pourquoi ce poste / cette entreprise ?
+                      </label>
+                      <textarea
+                        value={app.reason}
+                        onChange={e => updateApplication(app.id!, { reason: e.target.value })}
+                        className="w-full px-4 py-3 bg-white border border-stone-200 rounded-xl focus:ring-2 focus:ring-stone-900 focus:border-transparent outline-none transition-all min-h-[100px]"
+                        placeholder="J'admire votre culture d'innovation..."
+                      />
+                    </div>
 
-              <div className="space-y-1">
-                <label className="text-xs font-semibold uppercase tracking-wider text-stone-400">Ton de la lettre</label>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-                  {['Professionnel', 'Créatif', 'Direct', 'Enthousiaste'].map(t => (
-                    <button
-                      key={t}
-                      type="button"
-                      onClick={() => setDetails({ ...details, tone: t })}
-                      className={cn(
-                        "px-3 py-2 rounded-xl border text-[10px] font-bold uppercase tracking-tight transition-all",
-                        details.tone === t || (!details.tone && t === 'Professionnel')
-                          ? "bg-stone-900 border-stone-900 text-white shadow-md" 
-                          : "bg-white border-stone-200 text-stone-600 hover:border-stone-400"
-                      )}
-                    >
-                      {t}
-                    </button>
-                  ))}
-                </div>
-              </div>
+                    <div className="space-y-1">
+                      <label className="text-xs font-semibold uppercase tracking-wider text-stone-400">Ton de la lettre</label>
+                      <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+                        {['Professionnel', 'Créatif', 'Direct', 'Enthousiaste'].map(t => (
+                          <button
+                            key={t}
+                            type="button"
+                            onClick={() => updateApplication(app.id!, { tone: t })}
+                            className={cn(
+                              "px-3 py-2 rounded-xl border text-[10px] font-bold uppercase tracking-tight transition-all",
+                              app.tone === t || (!app.tone && t === 'Professionnel')
+                                ? "bg-stone-900 border-stone-900 text-white shadow-md" 
+                                : "bg-white border-stone-200 text-stone-600 hover:border-stone-400"
+                            )}
+                          >
+                            {t}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
 
-              {details.type === 'specific' && (
-                <div className="space-y-1">
-                  <label className="text-xs font-semibold uppercase tracking-wider text-stone-400 flex items-center gap-2">
-                    <Briefcase className="w-3 h-3" /> Description du poste (optionnel)
-                  </label>
-                  <textarea
-                    value={details.jobDescription}
-                    onChange={e => setDetails({ ...details, jobDescription: e.target.value })}
-                    className="w-full px-4 py-3 bg-white border border-stone-200 rounded-xl focus:ring-2 focus:ring-stone-900 focus:border-transparent outline-none transition-all min-h-[100px]"
-                    placeholder="Copiez-collez l'annonce ici pour une personnalisation maximale..."
-                  />
+                    {app.type === 'specific' && (
+                      <div className="space-y-1">
+                        <label className="text-xs font-semibold uppercase tracking-wider text-stone-400 flex items-center gap-2">
+                          <Briefcase className="w-3 h-3" /> Description du poste (optionnel)
+                        </label>
+                        <textarea
+                          value={app.jobDescription}
+                          onChange={e => updateApplication(app.id!, { jobDescription: e.target.value })}
+                          className="w-full px-4 py-3 bg-white border border-stone-200 rounded-xl focus:ring-2 focus:ring-stone-900 focus:border-transparent outline-none transition-all min-h-[100px]"
+                          placeholder="Copiez-collez l'annonce ici..."
+                        />
+                      </div>
+                    )}
+                  </div>
                 </div>
-              )}
+              ))}
             </div>
           </motion.div>
         );
